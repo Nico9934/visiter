@@ -1,4 +1,4 @@
-"""Inviter Backend - Multi-tenant Neighborhood Management System."""
+"""Visiter Backend - Multi-tenant Neighborhood Management System."""
 from contextlib import asynccontextmanager
 import uvicorn
 
@@ -14,16 +14,14 @@ from app.routes import auth, neighborhoods, visits, tasks, permissions, users, p
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Maneja el ciclo de vida de la aplicación."""
-    print("🚀 Iniciando Inviter API...")
+    print("🚀 Iniciando Visiter API...")
     print(f"📊 Conectando a base de datos: {settings.DATABASE_URL.split('@')[1]}")
-    
-    # Crear tablas en la base de datos
-    Base.metadata.create_all(bind=engine)
-    print("✅ Tablas de base de datos verificadas/creadas")
+    print("✅ FastAPI listo")
+    print("💡 Recordá ejecutar migraciones: alembic upgrade head")
     
     yield
     
-    print("👋 Cerrando Inviter API...")
+    print("👋 Cerrando Visiter API...")
 
 
 # Initialize FastAPI app

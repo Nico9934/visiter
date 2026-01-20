@@ -1,16 +1,15 @@
 from fastapi import APIRouter, Depends, HTTPException, UploadFile, File
-from app.database import get_settings
+from app.config import settings
 from app.dependencies import get_current_user
 from app.models import User
+from datetime import datetime
 import cloudinary
 import cloudinary.uploader
 import cloudinary.api
 
 router = APIRouter(prefix="/cloudinary", tags=["Cloudinary"])
 
-settings = get_settings()
-
-# Configurar Cloudinary
+# Configure Cloudinary with settings from config
 cloudinary.config(
     cloud_name=settings.CLOUDINARY_CLOUD_NAME,
     api_key=settings.CLOUDINARY_API_KEY,
@@ -25,38 +24,69 @@ async def upload_image(
     current_user: User = Depends(get_current_user)
 ):
     """
-    Sube una imagen a Cloudinary.
+    Upload an image to Cloudinary.
     
-    Acepta archivos jpg, jpeg, png, webp hasta 5MB.
+    - Validates file type and size based on settings
+    - Adds metadata with user info for tracking
+    - Only authenticated users can upload
+    
+    Returns:
+        dict: Image URL, public_id, and metadata
     """
+    # Validate Cloudinary configuration
     if not settings.CLOUDINARY_API_SECRET:
         raise HTTPException(
             status_code=500,
             detail="Cloudinary not configured"
         )
     
-    # Validar tipo de archivo
-    allowed_types = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
-    if file.content_type not in allowed_types:
+    # Validate file type using config
+    allowed_formats = settings.CLOUDINARY_ALLOWED_FORMATS
+    file_extension = file.filename.split('.')[-1].lower() if file.filename else ''
+    content_type_map = {
+        'jpg': 'image/jpeg',
+        'jpeg': 'image/jpeg',
+        'png': 'image/png',
+        'gif': 'image/gif',
+        'webp': 'image/webp'
+    }
+    
+    if file_extension not in allowed_formats:
         raise HTTPException(
             status_code=400,
-            detail=f"Invalid file type. Allowed: {', '.join(allowed_types)}"
+            detail=f"Invalid file format. Allowed: {', '.join(allowed_formats)}"
         )
     
-    # Validar tamaño (5MB máximo)
-    contents = await file.read()
-    if len(contents) > 5 * 1024 * 1024:  # 5MB
+    expected_content_type = content_type_map.get(file_extension)
+    if file.content_type != expected_content_type:
         raise HTTPException(
             status_code=400,
-            detail="File size exceeds 5MB limit"
+            detail=f"File content type doesn't match extension"
+        )
+    
+    # Validate file size using config
+    contents = await file.read()
+    max_size = settings.CLOUDINARY_MAX_FILE_SIZE
+    if len(contents) > max_size:
+        max_mb = max_size / (1024 * 1024)
+        raise HTTPException(
+            status_code=400,
+            detail=f"File size exceeds {max_mb}MB limit"
         )
     
     try:
-        # Subir a Cloudinary
+        # Upload to Cloudinary with metadata
         result = cloudinary.uploader.upload(
             contents,
             folder="visiter/tasks",
-            resource_type="image"
+            resource_type="image",
+            # Add metadata for tracking
+            context={
+                "uploaded_by": current_user.email,
+                "user_id": str(current_user.id),
+                "user_role": current_user.role.value,
+                "upload_date": str(datetime.now())
+            }
         )
         
         return {
@@ -64,7 +94,9 @@ async def upload_image(
             "public_id": result["public_id"],
             "width": result.get("width"),
             "height": result.get("height"),
-            "format": result.get("format")
+            "format": result.get("format"),
+            "size": result.get("bytes"),
+            "uploaded_by": current_user.email
         }
     except Exception as e:
         raise HTTPException(

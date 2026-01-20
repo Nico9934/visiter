@@ -5,7 +5,14 @@ from typing import List, Optional
 from app.database import get_db
 from app.models import Task, Visit, Property, User, ExtraStatus, TaskStatus, UserRole, PermissionModule
 from app.schemas import TaskCreate, TaskExtraCreate, TaskResponse, TaskUpdate
-from app.dependencies import get_current_user, verify_same_neighborhood, require_permission
+from app.dependencies import (
+    get_current_user, 
+    verify_same_neighborhood, 
+    require_permission,
+    filter_tasks_by_role,
+    verify_task_access,
+    verify_visit_access
+)
 
 router = APIRouter(prefix="/tasks", tags=["Tasks"])
 
@@ -18,27 +25,24 @@ async def list_all_tasks(
     _: bool = Depends(require_permission(PermissionModule.TASKS, "read"))
 ):
     """
-    List all tasks for the current user's neighborhood.
+    List all tasks based on user role.
+    
+    - ADMIN: See all tasks
+    - WORKER: Only see tasks from their assigned visits
+    - CLIENT: Only see tasks from visits to their properties
     
     Requires: permission to READ in module TASKS.
-    Admins see all tasks, workers see tasks from their visits, clients see tasks from their properties.
     """
     query = db.query(Task).join(Visit).join(Property).options(
-        joinedload(Task.visit).joinedload(Visit.property),
-        joinedload(Task.visit).joinedload(Visit.worker)
+        joinedload(Task.visit)
+            .joinedload(Visit.property)
+            .joinedload(Property.neighborhood),
+        joinedload(Task.visit).joinedload(Visit.worker),
+        joinedload(Task.worker)
     )
     
-    # Filter by neighborhood for tenant isolation (except ADMIN)
-    if current_user.role != UserRole.ADMIN:
-        query = query.filter(Property.neighborhood_id == current_user.neighborhood_id)
-    
-    # Additional filters based on role
-    if current_user.role == UserRole.WORKER:
-        # Workers only see tasks from their assigned visits
-        query = query.filter(Visit.worker_id == current_user.id)
-    elif current_user.role == UserRole.CLIENT:
-        # Clients only see tasks from their properties
-        query = query.filter(Property.owner_id == current_user.id)
+    # Apply role-based filtering
+    query = filter_tasks_by_role(query, current_user)
     
     tasks = query.offset(skip).limit(limit).all()
     return tasks
@@ -67,9 +71,26 @@ async def create_task(
     property_obj = db.query(Property).filter(Property.id == visit.property_id).first()
     verify_same_neighborhood(current_user, property_obj.neighborhood_id)
     
+    # Verify worker exists and is a WORKER in the same neighborhood
+    worker = db.query(User).filter(User.id == task_data.worker_id).first()
+    if not worker:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Worker with id {task_data.worker_id} not found"
+        )
+    
+    if worker.role != UserRole.WORKER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"User {task_data.worker_id} is not a worker"
+        )
+    
+    verify_same_neighborhood(current_user, worker.neighborhood_id)
+    
     # Create the task
     new_task = Task(
         visit_id=task_data.visit_id,
+        worker_id=task_data.worker_id,
         description=task_data.description,
         is_extra=False,
         status=TaskStatus.DRAFT,  # 🆕 Comienza en borrador
@@ -118,9 +139,26 @@ async def create_extra_task(
     
     verify_same_neighborhood(current_user, property_obj.neighborhood_id)
     
+    # Verify worker exists and is a WORKER in the same neighborhood
+    worker = db.query(User).filter(User.id == task_data.worker_id).first()
+    if not worker:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f"Worker with id {task_data.worker_id} not found"
+        )
+    
+    if worker.role != UserRole.WORKER:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"User {task_data.worker_id} is not a worker"
+        )
+    
+    verify_same_neighborhood(current_user, worker.neighborhood_id)
+    
     # Create the extra task with PENDING status
     new_task = Task(
         visit_id=task_data.visit_id,
+        worker_id=task_data.worker_id,
         description=task_data.description,
         is_extra=True,
         status=TaskStatus.PENDING,  # 🆕 Pendiente aprobación
@@ -143,19 +181,25 @@ async def get_task(
 ):
     """
     Get a specific task by ID.
+    
+    - ADMIN: Can access any task
+    - WORKER: Only tasks from their assigned visits
+    - CLIENT: Only tasks from visits to their properties
+    
     Requires: permission to READ in module TASKS.
     """
-    task = db.query(Task).filter(Task.id == task_id).first()
+    task = db.query(Task).options(
+        joinedload(Task.visit).joinedload(Visit.property)
+    ).filter(Task.id == task_id).first()
+    
     if not task:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Task with id {task_id} not found"
         )
     
-    # Verify neighborhood through visit -> property
-    visit = db.query(Visit).filter(Visit.id == task.visit_id).first()
-    property_obj = db.query(Property).filter(Property.id == visit.property_id).first()
-    verify_same_neighborhood(current_user, property_obj.neighborhood_id)
+    # Verify user has access to this task
+    verify_task_access(task, current_user)
     
     return task
 
@@ -211,10 +255,11 @@ async def update_task(
     
     # Role-based permissions logic
     if current_user.role == UserRole.WORKER:
-        if visit.worker_id != current_user.id:
+        # Workers can only update their own tasks
+        if task.worker_id != current_user.id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Workers can only update tasks for their assigned visits"
+                detail="Workers can only update their own assigned tasks"
             )
         if task_update.extra_status is not None:
             raise HTTPException(
@@ -230,6 +275,16 @@ async def update_task(
     # Update fields
     if task_update.description is not None:
         task.description = task_update.description
+    if task_update.worker_id is not None:
+        # Verify new worker if changing assignment
+        worker = db.query(User).filter(User.id == task_update.worker_id).first()
+        if not worker or worker.role != UserRole.WORKER:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Invalid worker ID"
+            )
+        verify_same_neighborhood(current_user, worker.neighborhood_id)
+        task.worker_id = task_update.worker_id
     if task_update.extra_status is not None:
         if not task.is_extra:
             raise HTTPException(
@@ -391,11 +446,11 @@ async def complete_task(
             detail=f"Cannot complete task in status {task.status}. Must be APPROVED first."
         )
     
-    # Si es WORKER, verificar que sea su visita
-    if current_user.role == UserRole.WORKER and visit.worker_id != current_user.id:
+    # Si es WORKER, verificar que sea su tarea
+    if current_user.role == UserRole.WORKER and task.worker_id != current_user.id:
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
-            detail="You can only complete tasks from your assigned visits"
+            detail="You can only complete your own assigned tasks"
         )
     
     # Completar

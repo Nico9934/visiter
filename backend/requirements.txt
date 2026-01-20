@@ -20,3 +20,6 @@ bcrypt==4.1.2
 
 # Environment
 python-dotenv==1.0.0
+
+# Cloudinary
+cloudinary==1.41.0

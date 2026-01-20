@@ -121,6 +121,7 @@ class PropertyInfo(BaseModel):
     address: str
     lot_number: str
     block_number: str
+    neighborhood: Optional["NeighborhoodInfo"] = None
     
     model_config = ConfigDict(from_attributes=True)
 
@@ -198,10 +199,9 @@ class VisitBase(BaseModel):
 class VisitCreate(VisitBase):
     """
     Schema for creating a new visit.
-    Only ADMIN can create visits.
+    Workers are assigned at the task level, not visit level.
     """
     property_id: int = Field(..., gt=0, description="Property ID to visit")
-    worker_id: int = Field(..., gt=0, description="Worker user ID assigned to the visit")
 
 
 class VisitUpdate(BaseModel):
@@ -214,12 +214,10 @@ class VisitResponse(VisitBase):
     """Schema for visit response."""
     id: int
     property_id: int
-    worker_id: int
     status: VisitStatus
     created_at: datetime
     updated_at: datetime
     property: Optional["PropertyInfo"] = None
-    worker: Optional["UserInfo"] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -251,6 +249,7 @@ class TaskBase(BaseModel):
 class TaskCreate(TaskBase):
     """Schema for creating a regular task."""
     visit_id: int = Field(..., gt=0, description="Visit ID this task belongs to")
+    worker_id: int = Field(..., gt=0, description="Worker ID assigned to this task (required)")
 
 
 class TaskExtraCreate(TaskBase):
@@ -259,12 +258,14 @@ class TaskExtraCreate(TaskBase):
     Clients can request additional work through this endpoint.
     """
     visit_id: int = Field(..., gt=0, description="Visit ID this extra task is for")
+    worker_id: int = Field(..., gt=0, description="Worker ID assigned to this task (required)")
     photo_url: Optional[str] = Field(None, description="Optional photo URL from Supabase")
 
 
 class TaskUpdate(BaseModel):
     """Schema for updating a task."""
     description: Optional[str] = Field(None, min_length=1, max_length=500)
+    worker_id: Optional[int] = Field(None, gt=0, description="Worker ID assigned to this task")
     status: Optional[TaskStatus] = None  # 🆕 Nuevo: cambiar estado de tarea
     extra_status: Optional[ExtraStatus] = None  # Deprecado, usar status
     cost: Optional[int] = Field(None, ge=0, description="Costo en centavos")  # 🆕 Nuevo
@@ -275,6 +276,7 @@ class TaskResponse(TaskBase):
     """Schema for task response."""
     id: int
     visit_id: int
+    worker_id: Optional[int] = None
     is_extra: bool
     status: TaskStatus  # 🆕 Nuevo: estado de la tarea
     extra_status: Optional[ExtraStatus] = None  # Deprecado, mantener por compatibilidad
@@ -283,6 +285,7 @@ class TaskResponse(TaskBase):
     created_at: datetime
     updated_at: datetime
     visit: Optional["VisitInfo"] = None
+    worker: Optional["UserInfo"] = None
 
     model_config = ConfigDict(from_attributes=True)
 

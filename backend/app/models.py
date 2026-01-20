@@ -117,7 +117,7 @@ class User(Base):
     # Relationships
     neighborhood = relationship("Neighborhood", back_populates="users")
     owned_properties = relationship("Property", back_populates="owner", cascade="all, delete-orphan")
-    assigned_visits = relationship("Visit", back_populates="worker")
+    assigned_tasks = relationship("Task", back_populates="worker", foreign_keys="Task.worker_id")
 
 
 class Property(Base):
@@ -145,13 +145,12 @@ class Property(Base):
 class Visit(Base):
     """
     Visit model representing scheduled visits to properties.
-    Workers are assigned to visit properties on specific dates.
+    Visits are containers for tasks. Workers are assigned at the task level.
     """
     __tablename__ = "visits"
 
     id = Column(Integer, primary_key=True, index=True)
     property_id = Column(Integer, ForeignKey("properties.id", ondelete="CASCADE"), nullable=False, index=True)
-    worker_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     scheduled_date = Column(DateTime(timezone=True), nullable=False, index=True)
     status = Column(SQLEnum(VisitStatus), nullable=False, default=VisitStatus.PLANNED, index=True)
     created_at = Column(DateTime(timezone=True), server_default=func.now(), nullable=False)
@@ -159,7 +158,6 @@ class Visit(Base):
 
     # Relationships
     property = relationship("Property", back_populates="visits")
-    worker = relationship("User", back_populates="assigned_visits")
     tasks = relationship("Task", back_populates="visit", cascade="all, delete-orphan")
 
 
@@ -174,6 +172,7 @@ class Task(Base):
 
     id = Column(Integer, primary_key=True, index=True)
     visit_id = Column(Integer, ForeignKey("visits.id", ondelete="CASCADE"), nullable=False, index=True)
+    worker_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     description = Column(String, nullable=False)
     is_extra = Column(Boolean, nullable=False, default=False, index=True)
     
@@ -192,3 +191,4 @@ class Task(Base):
 
     # Relationships
     visit = relationship("Visit", back_populates="tasks")
+    worker = relationship("User", back_populates="assigned_tasks", foreign_keys=[worker_id])

@@ -5,7 +5,7 @@ import os
 load_dotenv()
 
 # Obtener DATABASE_URL del .env
-DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql://postgres:postgres@localhost:5435/inviter_db')
+DATABASE_URL = os.getenv('DATABASE_URL', 'postgresql://postgres:postgres@localhost:5435/visiter_db')
 
 engine = create_engine(DATABASE_URL)
 

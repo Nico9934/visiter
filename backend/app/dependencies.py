@@ -6,7 +6,8 @@ import bcrypt
 from datetime import datetime, timedelta
 from typing import Optional
 
-from app.database import get_db, settings
+from app.database import get_db
+from app.config import settings
 from app.models import User, UserRole, Permission, PermissionModule
 from app.schemas import TokenData
 
@@ -301,3 +302,238 @@ def require_permission(module: PermissionModule, action: str):
         return True
     
     return permission_checker
+
+
+# ==================== Data Segregation Helpers ====================
+
+def filter_visits_by_role(query, user: User):
+    """
+    Filter visits query based on user role.
+    
+    - ADMIN: See all visits
+    - WORKER: Only see visits where they have assigned tasks
+    - CLIENT: Only see visits to their properties
+    
+    Args:
+        query: SQLAlchemy query object for Visit
+        user: Current authenticated user
+        
+    Returns:
+        Filtered query
+    """
+    from app.models import Visit, Property, Task
+    
+    if user.role == UserRole.ADMIN:
+        # Admin sees everything
+        return query
+    elif user.role == UserRole.WORKER:
+        # Worker sees only visits where they have at least one task assigned
+        return query.join(Task).filter(Task.worker_id == user.id)
+    elif user.role == UserRole.CLIENT:
+        # Client sees only visits to their properties
+        return query.join(Property).filter(Property.owner_id == user.id)
+    else:
+        # Unknown role, return empty
+        return query.filter(False)
+
+
+def filter_tasks_by_role(query, user: User):
+    """
+    Filter tasks query based on user role.
+    
+    - ADMIN: See all tasks
+    - WORKER: Only see tasks from their assigned visits
+    - CLIENT: Only see tasks from visits to their properties
+    
+    Args:
+        query: SQLAlchemy query object for Task
+        user: Current authenticated user
+        
+    Returns:
+        Filtered query
+    """
+    from app.models import Task, Visit, Property
+    
+    if user.role == UserRole.ADMIN:
+        # Admin sees everything
+        return query
+    elif user.role == UserRole.WORKER:
+        # Worker sees only tasks from their assigned visits
+        return query.join(Visit).filter(Visit.worker_id == user.id)
+    elif user.role == UserRole.CLIENT:
+        # Client sees only tasks from visits to their properties
+        return query.join(Visit).join(Property).filter(Property.owner_id == user.id)
+    else:
+        # Unknown role, return empty
+        return query.filter(False)
+
+
+def filter_properties_by_role(query, user: User):
+    """
+    Filter properties query based on user role.
+    
+    - ADMIN: See all properties
+    - WORKER: See all properties (read-only for visit context)
+    - CLIENT: Only see their own properties
+    
+    Args:
+        query: SQLAlchemy query object for Property
+        user: Current authenticated user
+        
+    Returns:
+        Filtered query
+    """
+    from app.models import Property
+    
+    if user.role == UserRole.ADMIN:
+        # Admin sees everything
+        return query
+    elif user.role == UserRole.WORKER:
+        # Worker can see all properties (read-only, for visit context)
+        return query
+    elif user.role == UserRole.CLIENT:
+        # Client sees only their own properties
+        return query.filter(Property.owner_id == user.id)
+    else:
+        # Unknown role, return empty
+        return query.filter(False)
+
+
+def verify_visit_access(visit, user: User) -> bool:
+    """
+    Verify if user has access to a specific visit.
+    
+    Args:
+        visit: Visit object
+        user: Current authenticated user
+        
+    Returns:
+        True if user has access
+        
+    Raises:
+        HTTPException: If user doesn't have access
+    """
+    if user.role == UserRole.ADMIN:
+        return True
+    elif user.role == UserRole.WORKER:
+        # Workers can access visits if they're assigned to at least one task in that visit
+        has_task = any(task.worker_id == user.id for task in visit.tasks)
+        if not has_task:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only access visits where you have assigned tasks"
+            )
+        return True
+    elif user.role == UserRole.CLIENT:
+        if visit.property.owner_id != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only access visits to your properties"
+            )
+        return True
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid user role"
+        )
+
+
+def verify_task_access(task, user: User) -> bool:
+    """
+    Verify if user has access to a specific task.
+    
+    Args:
+        task: Task object
+        user: Current authenticated user
+        
+    Returns:
+        True if user has access
+        
+    Raises:
+        HTTPException: If user doesn't have access
+    """
+    if user.role == UserRole.ADMIN:
+        return True
+    elif user.role == UserRole.WORKER:
+        if task.visit.worker_id != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only access tasks from your assigned visits"
+            )
+        return True
+    elif user.role == UserRole.CLIENT:
+        if task.visit.property.owner_id != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only access tasks from visits to your properties"
+            )
+        return True
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid user role"
+        )
+
+
+def verify_property_access(property_obj, user: User) -> bool:
+    """
+    Verify if user has access to a specific property.
+    
+    Args:
+        property_obj: Property object
+        user: Current authenticated user
+        
+    Returns:
+        True if user has access
+        
+    Raises:
+        HTTPException: If user doesn't have access
+    """
+    if user.role == UserRole.ADMIN:
+        return True
+    elif user.role == UserRole.WORKER:
+        # Workers can view properties (read-only)
+        return True
+    elif user.role == UserRole.CLIENT:
+        if property_obj.owner_id != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only access your own properties"
+            )
+        return True
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Invalid user role"
+        )
+
+
+def verify_user_can_modify_property(property_obj, user: User) -> bool:
+    """
+    Verify if user can modify a specific property.
+    Only ADMIN can modify any property, CLIENT can modify their own.
+    
+    Args:
+        property_obj: Property object
+        user: Current authenticated user
+        
+    Returns:
+        True if user can modify
+        
+    Raises:
+        HTTPException: If user cannot modify
+    """
+    if user.role == UserRole.ADMIN:
+        return True
+    elif user.role == UserRole.CLIENT:
+        if property_obj.owner_id != user.id:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="You can only modify your own properties"
+            )
+        return True
+    else:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Workers cannot modify properties"
+        )

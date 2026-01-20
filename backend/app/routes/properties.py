@@ -3,10 +3,15 @@ from sqlalchemy.orm import Session, joinedload
 from typing import List
 
 from app.database import get_db
-from app.models import Property, User, UserRole, Neighborhood
+from app.models import Property, User, UserRole, Neighborhood, PermissionModule
 from app.schemas import PropertyCreate, PropertyUpdate, PropertyResponse
-from app.dependencies import get_current_user, has_permission
-from app.models import PermissionModule
+from app.dependencies import (
+    get_current_user, 
+    has_permission,
+    filter_properties_by_role,
+    verify_property_access,
+    verify_user_can_modify_property
+)
 
 
 router = APIRouter(prefix="/properties", tags=["Properties"])
@@ -20,36 +25,23 @@ async def get_properties(
     db: Session = Depends(get_db)
 ):
     """
-    Get all properties.
-    - ADMIN: ve todas las propiedades de su vecindario
-    - WORKER: ve todas las propiedades de su vecindario
-    - CLIENT: solo ve sus propias propiedades
+    Get all properties based on user role.
+    
+    - ADMIN: See all properties from all neighborhoods
+    - WORKER: See all properties (read-only, for visit context)
+    - CLIENT: Only see their own properties
     """
     has_permission(current_user, PermissionModule.PROPERTIES, "read", db)
     
-    if current_user.role == UserRole.CLIENT:
-        # Clientes solo ven sus propias propiedades
-        properties = db.query(Property).options(
-            joinedload(Property.owner),
-            joinedload(Property.neighborhood)
-        ).filter(
-            Property.owner_id == current_user.id
-        ).offset(skip).limit(limit).all()
-    elif current_user.role == UserRole.ADMIN:
-        # ADMIN ve todas las propiedades de TODOS los barrios
-        properties = db.query(Property).options(
-            joinedload(Property.owner),
-            joinedload(Property.neighborhood)
-        ).offset(skip).limit(limit).all()
-    else:
-        # WORKER ve todas las propiedades de su vecindario
-        properties = db.query(Property).options(
-            joinedload(Property.owner),
-            joinedload(Property.neighborhood)
-        ).filter(
-            Property.neighborhood_id == current_user.neighborhood_id
-        ).offset(skip).limit(limit).all()
+    query = db.query(Property).options(
+        joinedload(Property.owner),
+        joinedload(Property.neighborhood)
+    )
     
+    # Apply role-based filtering
+    query = filter_properties_by_role(query, current_user)
+    
+    properties = query.offset(skip).limit(limit).all()
     return properties
 
 
@@ -61,6 +53,10 @@ async def get_property(
 ):
     """
     Get property by ID.
+    
+    - ADMIN: Can access any property
+    - WORKER: Can view any property (read-only)
+    - CLIENT: Only their own properties
     """
     has_permission(current_user, PermissionModule.PROPERTIES, "read", db)
     
@@ -68,27 +64,15 @@ async def get_property(
         joinedload(Property.owner),
         joinedload(Property.neighborhood)
     ).filter(Property.id == property_id).first()
+    
     if not prop:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail="Property not found"
         )
     
-    # Verificar acceso según rol
-    if current_user.role == UserRole.CLIENT:
-        if prop.owner_id != current_user.id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="You can only access your own properties"
-            )
-    elif current_user.role == UserRole.WORKER:
-        # WORKER solo puede acceder a propiedades de su vecindario
-        if prop.neighborhood_id != current_user.neighborhood_id:
-            raise HTTPException(
-                status_code=status.HTTP_403_FORBIDDEN,
-                detail="Cannot access properties from other neighborhoods"
-            )
-    # ADMIN puede acceder a propiedades de cualquier barrio (sin restricción)
+    # Verify user has access to this property
+    verify_property_access(prop, current_user)
     
     return prop
 

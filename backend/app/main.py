@@ -1,41 +1,57 @@
+"""
+Main FastAPI application module.
+Initializes the app, configures middleware, and includes all routers.
+"""
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-import os
 
-from app.database import settings, engine, Base
-from app.routes import visits, tasks, auth, permissions, neighborhoods, users, properties, cloudinary
+from app.database import engine, Base
+from app.config import settings
+from app.routes import visits, tasks, auth, permissions, neighborhoods, users, properties, cloudinary, stats
 
 
 # ==================== Database Initialization ====================
 def init_database():
-    """Initialize database tables and optionally seed data."""
+    """
+    Initialize database tables and optionally seed data.
+    Controlled by RESET_DB and SEED_DB environment variables.
+    """
     reset_db = settings.RESET_DB
-    print(f"\n🔍 RESET_DB value: {reset_db}")
+    
+    print(f"\n🔍 Environment: {settings.ENVIRONMENT}")
+    print(f"🔍 Debug Mode: {settings.DEBUG}")
+    print(f"🔍 RESET_DB: {reset_db}")
     
     if reset_db:
-        print("\n" + "="*60)
-        print("♻️  RESET_DB=true → Reseteando base de datos completa...")
-        print("="*60)
-        Base.metadata.drop_all(bind=engine)
-        print("✅ Tablas borradas.")
-        print("🏗️  Recreando tablas...")
-        Base.metadata.create_all(bind=engine)
-        print("✅ Tablas recreadas.")
-        
-        # Auto-ejecutar seed cuando se resetea
-        try:
-            from seed import seed_db as run_seed
-            print("\n🌱 Cargando datos iniciales...")
-            run_seed()
-            print("✅ Datos cargados correctamente.")
-        except Exception as e:
-            print(f"⚠️  Error al ejecutar seed: {e}")
-            import traceback
-            traceback.print_exc()
+        if settings.is_production:
+            print("\n⚠️  WARNING: RESET_DB is enabled in PRODUCTION!")
+            print("⚠️  Database reset is disabled in production for safety.")
+            print("⚠️  Set RESET_DB=false in production environment.")
+        else:
+            print("\n" + "="*60)
+            print("♻️  RESET_DB=true → Resetting entire database...")
+            print("="*60)
+            Base.metadata.drop_all(bind=engine)
+            print("✅ Tables dropped.")
+            print("🏗️  Recreating tables...")
+            Base.metadata.create_all(bind=engine)
+            print("✅ Tables recreated.")
+            
+            # Auto-execute seed when database is reset
+            if settings.SEED_DB:
+                try:
+                    from seed import seed_db as run_seed
+                    print("\n🌱 Loading initial data...")
+                    run_seed()
+                    print("✅ Data loaded successfully.")
+                except Exception as e:
+                    print(f"⚠️  Error executing seed: {e}")
+                    import traceback
+                    traceback.print_exc()
     else:
-        print("🏗️  Verificando tablas...")
+        print("🏗️  Verifying tables...")
         Base.metadata.create_all(bind=engine)
-        print("✅ Tablas verificadas.")
+        print("✅ Tables verified.")
 
 
 # Initialize database on startup
@@ -49,17 +65,10 @@ app = FastAPI(
     debug=settings.DEBUG
 )
 
-# CORS Configuration
+# CORS Configuration - Uses settings from config.py
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=[
-        "http://localhost:3000",  # Frontend Next.js
-        "http://127.0.0.1:3000",
-        "*"  # Permitir todas (solo para desarrollo)
-    ],
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
+    **settings.get_cors_config()
 )
 
 # Include routers
@@ -71,6 +80,7 @@ app.include_router(visits.router)
 app.include_router(tasks.router)
 app.include_router(permissions.router)
 app.include_router(cloudinary.router)
+app.include_router(stats.router)
 
 
 # ==================== Root Endpoint ====================
@@ -93,8 +103,16 @@ async def root():
 # ==================== Health Check ====================
 @app.get("/health")
 async def health_check():
-    """Health check endpoint."""
-    return neighborhood
+    """
+    Health check endpoint for monitoring.
+    Returns application status and configuration info.
+    """
+    return {
+        "status": "healthy",
+        "environment": settings.ENVIRONMENT,
+        "app_name": settings.APP_NAME,
+        "debug": settings.DEBUG
+    }
 
 
 if __name__ == "__main__":

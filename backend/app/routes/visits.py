@@ -5,7 +5,13 @@ from typing import List
 from app.database import get_db
 from app.models import Visit, User, Property, UserRole, VisitStatus, PermissionModule
 from app.schemas import VisitCreate, VisitResponse, VisitDetailResponse, VisitUpdate
-from app.dependencies import get_current_user, verify_same_neighborhood, require_permission
+from app.dependencies import (
+    get_current_user, 
+    verify_same_neighborhood, 
+    require_permission,
+    filter_visits_by_role,
+    verify_visit_access
+)
 
 
 router = APIRouter(prefix="/visits", tags=["Visits"])
@@ -22,7 +28,8 @@ async def create_visit(
     Create a new visit.
     
     Requires: permission to CREATE in module VISITS (typically ADMIN role).
-    The worker and property must belong to the same neighborhood as the user.
+    The property must belong to the same neighborhood as the user (unless ADMIN).
+    Workers are assigned at the task level, not here.
     """
     # Verify property exists
     property_obj = db.query(Property).filter(Property.id == visit_data.property_id).first()
@@ -36,28 +43,9 @@ async def create_visit(
     if current_user.role != UserRole.ADMIN:
         verify_same_neighborhood(current_user, property_obj.neighborhood_id)
     
-    # Verify worker exists and is a WORKER role in the same neighborhood
-    worker = db.query(User).filter(User.id == visit_data.worker_id).first()
-    if not worker:
-        raise HTTPException(
-            status_code=status.HTTP_404_NOT_FOUND,
-            detail=f"Worker with id {visit_data.worker_id} not found"
-        )
-    
-    if worker.role != UserRole.WORKER:
-        raise HTTPException(
-            status_code=status.HTTP_400_BAD_REQUEST,
-            detail=f"User {visit_data.worker_id} is not a worker"
-        )
-    
-    # ADMIN puede asignar workers de cualquier barrio
-    if current_user.role != UserRole.ADMIN:
-        verify_same_neighborhood(current_user, worker.neighborhood_id)
-    
     # Create the visit
     new_visit = Visit(
         property_id=visit_data.property_id,
-        worker_id=visit_data.worker_id,
         scheduled_date=visit_data.scheduled_date,
         status=VisitStatus.PLANNED
     )
@@ -79,18 +67,25 @@ async def get_visit(
     """
     Get a specific visit by ID with all its tasks.
     
+    - ADMIN: Can access any visit
+    - WORKER: Only their assigned visits
+    - CLIENT: Only visits to their properties
+    
     Requires: permission to READ in module VISITS.
-    Users can only access visits from their neighborhood.
     """
     visit = db.query(Visit).options(
         joinedload(Visit.property),
         joinedload(Visit.worker)
     ).filter(Visit.id == visit_id).first()
+    
     if not visit:
         raise HTTPException(
             status_code=status.HTTP_404_NOT_FOUND,
             detail=f"Visit with id {visit_id} not found"
         )
+    
+    # Verify user has access to this visit
+    verify_visit_access(visit, current_user)
     
     # Verify the visit's property neighborhood
     property_obj = db.query(Property).filter(Property.id == visit.property_id).first()
@@ -110,27 +105,21 @@ async def list_visits(
     _: bool = Depends(require_permission(PermissionModule.VISITS, "read"))
 ):
     """
-    List all visits for the current user's neighborhood.
+    List all visits based on user role.
+    
+    - ADMIN: See all visits
+    - WORKER: Only see visits assigned to them
+    - CLIENT: Only see visits to their properties
     
     Requires: permission to READ in module VISITS.
-    Admins see all visits, workers see their assigned visits, clients see visits to their properties.
     """
     query = db.query(Visit).join(Property).options(
         joinedload(Visit.property),
         joinedload(Visit.worker)
     )
     
-    # Filter by neighborhood for tenant isolation (except ADMIN)
-    if current_user.role != UserRole.ADMIN:
-        query = query.filter(Property.neighborhood_id == current_user.neighborhood_id)
-    
-    # Additional filters based on role
-    if current_user.role == UserRole.WORKER:
-        # Workers only see visits assigned to them
-        query = query.filter(Visit.worker_id == current_user.id)
-    elif current_user.role == UserRole.CLIENT:
-        # Clients only see visits to their properties
-        query = query.filter(Property.owner_id == current_user.id)
+    # Apply role-based filtering
+    query = filter_visits_by_role(query, current_user)
     
     visits = query.offset(skip).limit(limit).all()
     return visits
