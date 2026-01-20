@@ -358,11 +358,11 @@ def filter_tasks_by_role(query, user: User):
         # Admin sees everything
         return query
     elif user.role == UserRole.WORKER:
-        # Worker sees only tasks from their assigned visits
-        return query.join(Visit).filter(Visit.worker_id == user.id)
+        # Worker sees only visits where they have assigned tasks
+        return query.join(Task).filter(Task.worker_id == user.id)
     elif user.role == UserRole.CLIENT:
-        # Client sees only tasks from visits to their properties
-        return query.join(Visit).join(Property).filter(Property.owner_id == user.id)
+        # Client sees only visits to their properties
+        return query.join(Property).filter(Property.owner_id == user.id)
     else:
         # Unknown role, return empty
         return query.filter(False)
@@ -455,10 +455,10 @@ def verify_task_access(task, user: User) -> bool:
     if user.role == UserRole.ADMIN:
         return True
     elif user.role == UserRole.WORKER:
-        if task.visit.worker_id != user.id:
+        if task.worker_id != user.id:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="You can only access tasks from your assigned visits"
+                detail="You can only access your assigned tasks"
             )
         return True
     elif user.role == UserRole.CLIENT:

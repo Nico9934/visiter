@@ -75,7 +75,7 @@ async def get_visit(
     """
     visit = db.query(Visit).options(
         joinedload(Visit.property),
-        joinedload(Visit.worker)
+        joinedload(Visit.tasks)
     ).filter(Visit.id == visit_id).first()
     
     if not visit:
@@ -115,7 +115,7 @@ async def list_visits(
     """
     query = db.query(Visit).join(Property).options(
         joinedload(Visit.property),
-        joinedload(Visit.worker)
+        joinedload(Visit.tasks)
     )
     
     # Apply role-based filtering
@@ -142,7 +142,7 @@ async def update_visit(
     """
     visit = db.query(Visit).options(
         joinedload(Visit.property),
-        joinedload(Visit.worker)
+        joinedload(Visit.tasks)
     ).filter(Visit.id == visit_id).first()
     if not visit:
         raise HTTPException(
@@ -157,11 +157,12 @@ async def update_visit(
     
     # Role-based update permissions
     if current_user.role == UserRole.WORKER:
-        # Workers can only update their own visits and only the status
-        if visit.worker_id != current_user.id:
+        # Workers can only update visits where they have assigned tasks
+        has_assigned_task = any(task.worker_id == current_user.id for task in visit.tasks)
+        if not has_assigned_task:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
-                detail="Workers can only update their assigned visits"
+                detail="Workers can only update visits with their assigned tasks"
             )
         if visit_update.scheduled_date is not None:
             raise HTTPException(

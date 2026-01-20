@@ -8,7 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from app.database import settings, engine, Base
-from app.routes import auth, neighborhoods, visits, tasks, permissions, users, properties
+from app.routes import auth, neighborhoods, visits, tasks, permissions, users, properties, cloudinary
 
 
 @asynccontextmanager
@@ -103,6 +103,7 @@ app.include_router(properties.router)
 app.include_router(visits.router)
 app.include_router(tasks.router)
 app.include_router(permissions.router)
+app.include_router(cloudinary.router)
 
 
 # ==================== Root Endpoints ====================

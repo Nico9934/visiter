@@ -37,7 +37,6 @@ async def list_all_tasks(
         joinedload(Task.visit)
             .joinedload(Visit.property)
             .joinedload(Property.neighborhood),
-        joinedload(Task.visit).joinedload(Visit.worker),
         joinedload(Task.worker)
     )
     

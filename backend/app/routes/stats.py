@@ -87,45 +87,40 @@ async def get_worker_stats(
     - Total de tareas completadas
     - Ranking de eficiencia
     """
+    # TODO: Refactor after worker_id moved from Visit to Task
+    # Workers now have tasks assigned directly, not visits
     workers = db.query(
         User.id,
         User.email,
         User.first_name,
         User.last_name,
-        func.count(Visit.id).label('total_visits'),
-        func.count(
-            case((Visit.status == VisitStatus.COMPLETED, 1))
-        ).label('completed_visits'),
         func.count(Task.id).label('total_tasks'),
         func.count(
             case((Task.status == TaskStatus.COMPLETED, 1))
         ).label('completed_tasks')
     ).join(
-        Visit, User.id == Visit.worker_id, isouter=True
-    ).join(
-        Task, Visit.id == Task.visit_id, isouter=True
+        Task, User.id == Task.worker_id, isouter=True
     ).filter(
         User.role == "WORKER",
         User.active == True
     ).group_by(
         User.id, User.email, User.first_name, User.last_name
     ).order_by(
-        func.count(Visit.id).desc()
+        func.count(Task.id).desc()
     ).limit(limit).all()
     
     result = []
     for w in workers:
         completion_rate = 0
-        if w.total_visits > 0:
-            completion_rate = (w.completed_visits / w.total_visits) * 100
+        total_tasks = w.total_tasks or 0
+        if total_tasks > 0:
+            completion_rate = (w.completed_tasks / total_tasks) * 100
         
         result.append({
             "worker_id": w.id,
             "email": w.email,
             "name": f"{w.first_name} {w.last_name}".strip() or w.email,
-            "total_visits": w.total_visits or 0,
-            "completed_visits": w.completed_visits or 0,
-            "total_tasks": w.total_tasks or 0,
+            "total_tasks": total_tasks,
             "completed_tasks": w.completed_tasks or 0,
             "completion_rate": round(completion_rate, 2)
         })
@@ -303,17 +298,14 @@ async def get_recent_activity(
     """
     since_date = datetime.now() - timedelta(days=days)
     
-    # Visitas recientes
+    # Visitas recientes (sin worker, ahora los workers están en tasks)
     recent_visits = db.query(
         Visit.id,
         Visit.scheduled_date,
         Visit.status,
-        Property.address,
-        User.email.label('worker_email')
+        Property.address
     ).join(
         Property, Visit.property_id == Property.id
-    ).join(
-        User, Visit.worker_id == User.id
     ).filter(
         Visit.created_at >= since_date
     ).order_by(
