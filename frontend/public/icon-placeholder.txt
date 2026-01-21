@@ -1,0 +1,8 @@
+// Este archivo debe contener un ícono SVG de 192x192
+// Por ahora, creamos un placeholder. Puedes reemplazarlo con tu ícono real.
+// Para generar íconos, puedes usar herramientas como:
+// - https://realfavicongenerator.net/
+// - https://www.pwabuilder.com/imageGenerator
+
+// Placeholder: Puedes crear un ícono usando cualquier herramienta de diseño
+// o generador de íconos PWA online.
