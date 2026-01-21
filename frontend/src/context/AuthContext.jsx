@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import authService from '@/services/authService';
 import { toast } from 'react-toastify';
 import ChangePasswordModal from '@/components/ChangePasswordModal';
+import logger from '@/utils/logger';
 
 const AuthContext = createContext({});
 
@@ -14,50 +15,50 @@ export function AuthProvider({ children }) {
     const [mustChangePassword, setMustChangePassword] = useState(false);
     const router = useRouter();
 
-    console.log('🔐 AuthProvider render - user:', user, 'loading:', loading);
+    logger.debug('🔐 AuthProvider render - user:', user, 'loading:', loading);
 
     // Cargar usuario al iniciar
     useEffect(() => {
-        console.log('🔄 AuthProvider useEffect - llamando loadUser()');
+        logger.debug('🔄 AuthProvider useEffect - llamando loadUser()');
         loadUser();
     }, []);
 
     const loadUser = async () => {
-        console.log('📡 loadUser() iniciando...');
+        logger.debug('📡 loadUser() iniciando...');
         try {
             const isAuth = authService.isAuthenticated();
-            console.log('🔑 isAuthenticated:', isAuth);
+            logger.debug('🔑 isAuthenticated:', isAuth);
 
             if (isAuth) {
                 const userData = authService.getUser();
-                console.log('👤 userData de localStorage:', userData);
+                logger.debug('👤 userData de localStorage:', userData);
 
                 if (userData) {
-                    console.log('✅ Usando userData de localStorage');
+                    logger.debug('✅ Usando userData de localStorage');
                     setUser(userData);
                 } else {
-                    console.log('📡 Obteniendo usuario del backend...');
+                    logger.debug('📡 Obteniendo usuario del backend...');
                     try {
                         // Si no hay usuario en localStorage, obtenerlo del backend
                         const currentUser = await authService.getCurrentUser();
-                        console.log('✅ Usuario del backend:', currentUser);
+                        logger.debug('✅ Usuario del backend:', currentUser);
                         setUser(currentUser);
                     } catch (error) {
                         // Si falla (401), el interceptor ya limpió el storage
-                        console.log('❌ Error al obtener usuario del backend (probablemente 401)');
+                        logger.debug('❌ Error al obtener usuario del backend (probablemente 401)');
                         setUser(null);
                     }
                 }
             } else {
-                console.log('❌ No autenticado - no hay token');
+                logger.debug('❌ No autenticado - no hay token');
                 setUser(null);
             }
         } catch (error) {
-            console.error('❌ Error al cargar usuario:', error);
+            logger.error('❌ Error al cargar usuario:', error);
             authService.logout();
             setUser(null);
         } finally {
-            console.log('🏁 loadUser() finalizado - setLoading(false)');
+            logger.debug('🏁 loadUser() finalizado - setLoading(false)');
             setLoading(false);
         }
     };
@@ -82,7 +83,7 @@ export function AuthProvider({ children }) {
             }
             return false;
         } catch (error) {
-            console.error('Error en login:', error);
+            logger.error('Error en login:', error);
             const errorMessage = error.response?.data?.detail || 'Error al iniciar sesión';
             toast.error(errorMessage);
             return false;
@@ -123,7 +124,7 @@ export function AuthProvider({ children }) {
                 redirectByRole(currentUser.role);
             }, 1000);
         } catch (error) {
-            console.error('Error al recargar usuario:', error);
+            logger.error('Error al recargar usuario:', error);
         }
     };
 

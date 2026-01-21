@@ -130,23 +130,10 @@ export default function TareasPage() {
 
     // Aprobar tarea
     const handleApproveTask = async (task) => {
-        const costInput = prompt("Ingrese el costo de la tarea (en pesos, ej: 2500.50):");
-
-        if (costInput === null) return; // Usuario canceló
-
-        const cost = parseFloat(costInput);
-
-        if (isNaN(cost) || cost < 0) {
-            toast.error("El costo debe ser un número válido");
-            return;
-        }
-
-        // Convertir a centavos
-        const costInCents = Math.round(cost * 100);
-
         try {
-            await tasksService.approveTask(task.id, costInCents);
-            toast.success(`Tarea aprobada con costo $${cost.toFixed(2)}`);
+            // Aprobar con el costo actual de la tarea (puede ser null)
+            await tasksService.approveTask(task.id, task.cost);
+            toast.success("Tarea aprobada correctamente");
             await fetchTasks();
         } catch (error) {
             const backendMessage =

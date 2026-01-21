@@ -1,15 +1,16 @@
 import api from './api';
+import logger from '@/utils/logger';
 
 const neighborhoodsService = {
     // Obtener todos los barrios con parámetros de búsqueda y ordenamiento
     async getAllNeighborhoods(params = {}) {
-        console.log('🏘️ neighborhoodsService.getAllNeighborhoods() - Parámetros:', params);
+        logger.debug('🏘️ neighborhoodsService.getAllNeighborhoods() - Parámetros:', params);
         try {
             const response = await api.get('/neighborhoods', { params });
-            console.log('🏘️ neighborhoodsService.getAllNeighborhoods() - Respuesta recibida:', response.data);
+            logger.debug('🏘️ neighborhoodsService.getAllNeighborhoods() - Respuesta recibida:', response.data);
             return response.data;
         } catch (error) {
-            console.error('🏘️ neighborhoodsService.getAllNeighborhoods() - Error:', error);
+            logger.error('🏘️ neighborhoodsService.getAllNeighborhoods() - Error:', error);
             throw error;
         }
     },

@@ -1,4 +1,5 @@
 import api from './api';
+import logger from '@/utils/logger';
 
 const visitsService = {
     // Obtener todas las visitas

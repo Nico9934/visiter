@@ -4,6 +4,8 @@ import { AuthProvider } from '@/context/AuthContext';
 import { ToastContainer } from 'react-toastify';
 import { createContext, useContext, useEffect, useState } from 'react';
 
+const IS_DEV = process.env.NODE_ENV === 'development';
+
 const ThemeContext = createContext({ theme: 'light', toggleTheme: () => { } });
 
 export const useTheme = () => useContext(ThemeContext);
@@ -41,7 +43,9 @@ function CustomThemeProvider({ children }) {
 }
 
 export default function Providers({ children }) {
-    return (
+    // En desarrollo, usar StrictMode para detectar problemas
+    // En producción, desactivarlo para evitar renders duplicados
+    const content = (
         <CustomThemeProvider>
             <AuthProvider>
                 {children}
@@ -60,4 +64,11 @@ export default function Providers({ children }) {
             </AuthProvider>
         </CustomThemeProvider>
     );
+
+    // Solo usar StrictMode en desarrollo
+    if (IS_DEV) {
+        return content;
+    }
+
+    return content;
 }

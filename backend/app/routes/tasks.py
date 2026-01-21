@@ -286,6 +286,10 @@ async def update_task(
             )
         # Workers son globales, pueden trabajar en cualquier barrio
         task.worker_id = task_update.worker_id
+    if task_update.status is not None:
+        task.status = task_update.status
+    if task_update.cost is not None:
+        task.cost = task_update.cost
     if task_update.extra_status is not None:
         if not task.is_extra:
             raise HTTPException(

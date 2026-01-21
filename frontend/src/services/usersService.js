@@ -1,19 +1,20 @@
 import api from './api';
+import logger from '@/utils/logger';
 
 const usersService = {
     // Obtener todos los usuarios con filtros
     async getAllUsers(params = {}) {
         try {
-            console.log('🔍 usersService.getAllUsers - Params recibidos:', params);
-            console.log('📍 URL completa:', '/users/', { params });
-            console.log('🔐 Token en localStorage:', localStorage.getItem('access_token') ? 'SÍ' : 'NO');
+            logger.debug('🔍 usersService.getAllUsers - Params recibidos:', params);
+            logger.debug('📍 URL completa:', '/users/', { params });
+            logger.debug('🔐 Token en localStorage:', localStorage.getItem('access_token') ? 'SÍ' : 'NO');
 
             const response = await api.get('/users/', { params });
 
-            console.log('✅ usersService.getAllUsers - Respuesta exitosa:', response.data);
+            logger.debug('✅ usersService.getAllUsers - Respuesta exitosa:', response.data);
             return response.data;
         } catch (error) {
-            console.error('❌ usersService.getAllUsers - Error completo:', {
+            logger.error('❌ usersService.getAllUsers - Error completo:', {
                 message: error.message,
                 status: error.response?.status,
                 statusText: error.response?.statusText,
