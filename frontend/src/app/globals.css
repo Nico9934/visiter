@@ -73,6 +73,7 @@
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-comfortaa);
 
   /* Radios más suaves para el look delicado */
   --radius-lg: 1rem;
@@ -87,4 +88,14 @@ body {
   transition: background-color 0.5s cubic-bezier(0.4, 0, 0.2, 1), color 0.5s ease;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* Aplicar Comfortaa a headers y títulos */
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-family: var(--font-comfortaa), var(--font-geist-sans), Arial, sans-serif !important;
 }

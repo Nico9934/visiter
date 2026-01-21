@@ -129,7 +129,7 @@ class PropertyInfo(BaseModel):
 class UserResponse(UserBase):
     """Schema for user response."""
     id: int
-    neighborhood_id: int
+    neighborhood_id: Optional[int] = None  # Workers pueden ser globales (sin barrio)
     neighborhood: Optional[NeighborhoodInfo] = None
     active: bool
     must_change_password: bool

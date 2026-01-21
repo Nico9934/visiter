@@ -1,4 +1,4 @@
-# Sistema de Permisos Granulares - Inviter Backend
+# Sistema de Permisos Granulares - Visiter Backend
 
 ## 🎯 Sistema Implementado
 

@@ -1,4 +1,4 @@
-# Inviter Backend - Multi-tenant Neighborhood Management System
+# Visiter Backend - Multi-tenant Neighborhood Management System
 
 Backend escalable construido con FastAPI, SQLAlchemy 2.0 y PostgreSQL con arquitectura multi-tenant.
 

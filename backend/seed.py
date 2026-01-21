@@ -70,14 +70,14 @@ def seed_db():
             must_change_password=False
         )
 
-        # Trabajadores Reales
+        # Trabajadores Globales (sin barrio asignado)
         worker_elias = User(
             email="elias.mantenimiento@gmail.com",
             first_name="Elías",
             last_name="Rodríguez",
             hashed_password=get_password_hash("worker123"),
             role=UserRole.WORKER,
-            neighborhood_id=st_thomas.id,
+            neighborhood_id=None,  # Globales: trabajan en cualquier barrio
             must_change_password=True
         )
         worker_marcos = User(
@@ -86,7 +86,7 @@ def seed_db():
             last_name="Villalba",
             hashed_password=get_password_hash("worker123"),
             role=UserRole.WORKER,
-            neighborhood_id=terralagos.id,
+            neighborhood_id=None,  # Globales: trabajan en cualquier barrio
             must_change_password=True
         )
 

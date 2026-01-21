@@ -1,4 +1,4 @@
-# 🗄️ Gestión de Base de Datos - Inviter Backend
+# 🗄️ Gestión de Base de Datos - Visiter Backend
 
 ## 📋 Tabla de Contenidos
 
@@ -38,7 +38,7 @@ ALGORITHM=HS256
 ACCESS_TOKEN_EXPIRE_MINUTES=10080
 
 # Application
-APP_NAME=Inviter
+APP_NAME=Visiter
 DEBUG=True
 
 # ⚠️ RESET_DB - SOLO DESARROLLO

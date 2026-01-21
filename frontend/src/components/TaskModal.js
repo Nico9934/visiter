@@ -19,6 +19,7 @@ export default function TaskModal({
         visit_id: "",
         worker_id: "",
         is_extra: false,
+        cost: "",
         photo_url: "",
         status: "DRAFT"
     });
@@ -45,6 +46,7 @@ export default function TaskModal({
                 visit_id: initialData.visit_id?.toString() || initialData.visit?.id?.toString() || "",
                 worker_id: initialData.worker_id?.toString() || "",
                 is_extra: initialData.is_extra || false,
+                cost: initialData.cost ? (initialData.cost / 100).toFixed(2) : "",
                 photo_url: initialData.photo_url || "",
                 status: initialData.status || "DRAFT"
             });
@@ -54,6 +56,7 @@ export default function TaskModal({
                 visit_id: "",
                 worker_id: "",
                 is_extra: false,
+                cost: "",
                 photo_url: "",
                 status: "DRAFT"
             });
@@ -153,6 +156,7 @@ export default function TaskModal({
                 ...formData,
                 visit_id: formData.visit_id ? parseInt(formData.visit_id) : null,
                 worker_id: parseInt(formData.worker_id),
+                cost: formData.cost ? Math.round(parseFloat(formData.cost) * 100) : null,
                 photo_url: formData.photo_url || null
             };
 
@@ -242,6 +246,29 @@ export default function TaskModal({
                             {errors.worker_id && (
                                 <p className="mt-1 text-sm text-red-600">{errors.worker_id}</p>
                             )}
+                        </div>
+
+                        {/* Costo (opcional) */}
+                        <div>
+                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
+                                Costo Estimado (opcional)
+                            </label>
+                            <div className="relative">
+                                <span className="absolute left-3 top-2.5 text-gray-500 dark:text-gray-400">$</span>
+                                <input
+                                    type="number"
+                                    name="cost"
+                                    value={formData.cost}
+                                    onChange={handleChange}
+                                    step="0.01"
+                                    min="0"
+                                    placeholder="0.00"
+                                    className="w-full pl-7 pr-3 py-2 border border-gray-300 dark:border-gray-600 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:text-white"
+                                />
+                            </div>
+                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                El costo es opcional. Ejemplo: 2500.00 para $2,500
+                            </p>
                         </div>
 
                         {/* Tarea Extra */}
