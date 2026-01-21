@@ -10,6 +10,7 @@ import Icons from "@/components/Icons";
 import visitsService from "@/services/visitsService";
 import propertiesService from "@/services/propertiesService";
 import usersService from "@/services/usersService";
+import logger from "@/utils/logger";
 import { toast } from "react-toastify";
 
 export default function VisitasPage() {
@@ -26,23 +27,39 @@ export default function VisitasPage() {
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
+    const [dataLoaded, setDataLoaded] = useState(false);
 
-    // Cargar datos iniciales
+    // Cargar datos iniciales (properties y workers) - SOLO UNA VEZ
     useEffect(() => {
+        let isMounted = true;
+
         const loadData = async () => {
+            if (dataLoaded) return; // Evitar duplicados
+
             try {
+                logger.debug('📦 Cargando properties y workers...');
                 const [propertiesData, workersData] = await Promise.all([
                     propertiesService.getAllProperties(),
                     usersService.getAllUsers({ role: "WORKER", active: true })
                 ]);
-                setProperties(propertiesData);
-                setWorkers(workersData);
+
+                if (isMounted) {
+                    setProperties(propertiesData);
+                    setWorkers(workersData);
+                    setDataLoaded(true);
+                    logger.debug('✅ Properties y workers cargados');
+                }
             } catch (error) {
                 console.error("Error al cargar datos iniciales:", error);
             }
         };
+
         loadData();
-    }, []);
+
+        return () => {
+            isMounted = false;
+        };
+    }, []); // Sin dependencias - se ejecuta SOLO al montar
 
     // Fetch visitas
     const fetchVisits = useCallback(async () => {
@@ -91,10 +108,24 @@ export default function VisitasPage() {
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-    // Carga inicial
+    // Cargar visitas cuando cambien los filtros o al montar (solo después de cargar datos)
     useEffect(() => {
-        fetchVisits();
-    }, [fetchVisits]);
+        if (!dataLoaded) return; // Esperar a que se carguen properties/workers
+
+        let isMounted = true;
+
+        const loadVisits = async () => {
+            if (isMounted) {
+                await fetchVisits();
+            }
+        };
+
+        loadVisits();
+
+        return () => {
+            isMounted = false;
+        };
+    }, [fetchVisits, dataLoaded]);
 
     // Crear visita
     const handleCreateVisit = async (formData) => {

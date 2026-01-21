@@ -7,7 +7,12 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.database import engine, Base
 from app.config import settings
-from app.routes import visits, tasks, auth, permissions, neighborhoods, users, properties, cloudinary, stats
+
+print("🔧 Importing routers...")
+from app.routes import visits, tasks, auth, permissions, neighborhoods, users, properties, cloudinary
+print("🔧 About to import stats...")
+from app.routes import stats
+print("🔧 Stats imported successfully!")
 
 
 # ==================== Database Initialization ====================

@@ -10,6 +10,9 @@ from app.models import User, Visit, Task, Property, Neighborhood, VisitStatus, T
 
 router = APIRouter(prefix="/stats", tags=["Statistics"])
 
+print("🔧 Stats router initialized:", router)
+print("🔧 Stats router routes:", [route.path for route in router.routes])
+
 
 @router.get("/overview")
 async def get_overview_stats(

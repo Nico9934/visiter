@@ -9,6 +9,7 @@ import ImagePreviewModal from "@/components/ImagePreviewModal";
 import Icons from "@/components/Icons";
 import tasksService from "@/services/tasksService";
 import visitsService from "@/services/visitsService";
+import logger from "@/utils/logger";
 import { toast } from "react-toastify";
 import useAuth from "@/hooks/useAuth";
 
@@ -27,19 +28,35 @@ export default function TareasPage() {
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [previewImage, setPreviewImage] = useState(null);
+    const [dataLoaded, setDataLoaded] = useState(false);
 
-    // Cargar visitas
+    // Cargar visitas - SOLO UNA VEZ
     useEffect(() => {
+        let isMounted = true;
+        
         const loadVisits = async () => {
+            if (dataLoaded) return; // Evitar duplicados
+            
             try {
+                logger.debug('📦 Cargando visitas...');
                 const data = await visitsService.getAllVisits();
-                setVisits(data);
+                
+                if (isMounted) {
+                    setVisits(data);
+                    setDataLoaded(true);
+                    logger.debug('✅ Visitas cargadas');
+                }
             } catch (error) {
                 console.error("Error al cargar visitas:", error);
             }
         };
+        
         loadVisits();
-    }, []);
+        
+        return () => {
+            isMounted = false;
+        };
+    }, []); // Sin dependencias - se ejecuta SOLO al montar
 
     // Fetch tareas
     const fetchTasks = useCallback(async () => {
@@ -89,10 +106,24 @@ export default function TareasPage() {
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-    // Carga inicial
+    // Cargar tareas cuando cambien los filtros o al montar (solo después de cargar datos)
     useEffect(() => {
-        fetchTasks();
-    }, [fetchTasks]);
+        if (!dataLoaded) return; // Esperar a que se carguen las visitas
+        
+        let isMounted = true;
+        
+        const loadTasks = async () => {
+            if (isMounted) {
+                await fetchTasks();
+            }
+        };
+        
+        loadTasks();
+        
+        return () => {
+            isMounted = false;
+        };
+    }, [fetchTasks, dataLoaded]);
 
     // Crear tarea
     const handleCreateTask = async (formData) => {
