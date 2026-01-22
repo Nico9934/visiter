@@ -33,14 +33,14 @@ export default function TareasPage() {
     // Cargar visitas - SOLO UNA VEZ
     useEffect(() => {
         let isMounted = true;
-        
+
         const loadVisits = async () => {
             if (dataLoaded) return; // Evitar duplicados
-            
+
             try {
                 logger.debug('📦 Cargando visitas...');
                 const data = await visitsService.getAllVisits();
-                
+
                 if (isMounted) {
                     setVisits(data);
                     setDataLoaded(true);
@@ -50,9 +50,9 @@ export default function TareasPage() {
                 console.error("Error al cargar visitas:", error);
             }
         };
-        
+
         loadVisits();
-        
+
         return () => {
             isMounted = false;
         };
@@ -109,17 +109,17 @@ export default function TareasPage() {
     // Cargar tareas cuando cambien los filtros o al montar (solo después de cargar datos)
     useEffect(() => {
         if (!dataLoaded) return; // Esperar a que se carguen las visitas
-        
+
         let isMounted = true;
-        
+
         const loadTasks = async () => {
             if (isMounted) {
                 await fetchTasks();
             }
         };
-        
+
         loadTasks();
-        
+
         return () => {
             isMounted = false;
         };

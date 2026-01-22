@@ -32,29 +32,29 @@ export default function PermisosPage() {
                 showSearch={false}
                 showCreateButton={false}
             >
-            <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
-                <Table>
-                    <TableHeader>
-                        <TableRow>
-                            <TableHead>Barrio</TableHead>
-                            <TableHead>Rol</TableHead>
-                            <TableHead>Módulo</TableHead>
-                            <TableHead className="text-center">Leer</TableHead>
-                            <TableHead className="text-center">Crear</TableHead>
-                            <TableHead className="text-center">Actualizar</TableHead>
-                            <TableHead className="text-center">Eliminar</TableHead>
-                        </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                        <TableRow>
-                            <TableCell colSpan={7} className="text-center text-gray-500">
-                                No hay permisos configurados
-                            </TableCell>
-                        </TableRow>
-                    </TableBody>
-                </Table>
-            </div>
-        </PageLayout>
+                <div className="bg-white dark:bg-gray-800 rounded-lg shadow">
+                    <Table>
+                        <TableHeader>
+                            <TableRow>
+                                <TableHead>Barrio</TableHead>
+                                <TableHead>Rol</TableHead>
+                                <TableHead>Módulo</TableHead>
+                                <TableHead className="text-center">Leer</TableHead>
+                                <TableHead className="text-center">Crear</TableHead>
+                                <TableHead className="text-center">Actualizar</TableHead>
+                                <TableHead className="text-center">Eliminar</TableHead>
+                            </TableRow>
+                        </TableHeader>
+                        <TableBody>
+                            <TableRow>
+                                <TableCell colSpan={7} className="text-center text-gray-500">
+                                    No hay permisos configurados
+                                </TableCell>
+                            </TableRow>
+                        </TableBody>
+                    </Table>
+                </div>
+            </PageLayout>
         </ProtectedRoute>
     );
 }

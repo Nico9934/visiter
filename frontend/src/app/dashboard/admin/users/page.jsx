@@ -381,55 +381,55 @@ export default function UsuariosPage() {
                 error={error && !isLoading ? "Error al cargar Usuarios" : null}
                 errorIcon={<Icons.Users className="h-12 w-12 text-red-500" />}
             >
-            <ExpandableTable
-                data={users}
-                columns={columns}
-                isLoading={isLoading}
-                emptyMessage={searchTerm ? "No se encontraron usuarios" : "No hay usuarios registrados"}
-                renderExpandedContent={renderExpandedContent}
-                renderCustomActions={renderCustomActions}
-                orderBy={orderBy}
-                orderDesc={orderDesc}
-                onOrderChange={(field) => {
-                    if (orderBy === field) {
-                        setOrderDesc(!orderDesc);
-                    } else {
-                        setOrderBy(field);
-                        setOrderDesc(false);
-                    }
-                }}
-                rowClassName={(user) => !user.active ? "opacity-60" : ""}
-            />
-
-            {/* Modal Crear/Editar Usuario */}
-            {(isCreateDialogOpen || isEditDialogOpen) && (
-                <UserModal
-                    isOpen={isCreateDialogOpen || isEditDialogOpen}
-                    onClose={() => {
-                        setIsCreateDialogOpen(false);
-                        setIsEditDialogOpen(false);
-                        setEditingItem(null);
+                <ExpandableTable
+                    data={users}
+                    columns={columns}
+                    isLoading={isLoading}
+                    emptyMessage={searchTerm ? "No se encontraron usuarios" : "No hay usuarios registrados"}
+                    renderExpandedContent={renderExpandedContent}
+                    renderCustomActions={renderCustomActions}
+                    orderBy={orderBy}
+                    orderDesc={orderDesc}
+                    onOrderChange={(field) => {
+                        if (orderBy === field) {
+                            setOrderDesc(!orderDesc);
+                        } else {
+                            setOrderBy(field);
+                            setOrderDesc(false);
+                        }
                     }}
-                    onSave={editingItem ? handleUpdateUser : handleCreateUser}
-                    title={editingItem ? "Editar Usuario" : "Nuevo Usuario"}
-                    initialData={editingItem}
-                    neighborhoods={neighborhoods}
+                    rowClassName={(user) => !user.active ? "opacity-60" : ""}
                 />
-            )}
 
-            {/* Modal Reset Password */}
-            {isResetPasswordModalOpen && resetPasswordUser && (
-                <ResetPasswordModal
-                    isOpen={isResetPasswordModalOpen}
-                    onClose={() => {
-                        setIsResetPasswordModalOpen(false);
-                        setResetPasswordUser(null);
-                    }}
-                    onSave={(newPassword) => handleResetPassword(resetPasswordUser.id, newPassword)}
-                    userName={`${resetPasswordUser.first_name} ${resetPasswordUser.last_name}`}
-                />
-            )}
-        </DashboardPageLayout>
+                {/* Modal Crear/Editar Usuario */}
+                {(isCreateDialogOpen || isEditDialogOpen) && (
+                    <UserModal
+                        isOpen={isCreateDialogOpen || isEditDialogOpen}
+                        onClose={() => {
+                            setIsCreateDialogOpen(false);
+                            setIsEditDialogOpen(false);
+                            setEditingItem(null);
+                        }}
+                        onSave={editingItem ? handleUpdateUser : handleCreateUser}
+                        title={editingItem ? "Editar Usuario" : "Nuevo Usuario"}
+                        initialData={editingItem}
+                        neighborhoods={neighborhoods}
+                    />
+                )}
+
+                {/* Modal Reset Password */}
+                {isResetPasswordModalOpen && resetPasswordUser && (
+                    <ResetPasswordModal
+                        isOpen={isResetPasswordModalOpen}
+                        onClose={() => {
+                            setIsResetPasswordModalOpen(false);
+                            setResetPasswordUser(null);
+                        }}
+                        onSave={(newPassword) => handleResetPassword(resetPasswordUser.id, newPassword)}
+                        userName={`${resetPasswordUser.first_name} ${resetPasswordUser.last_name}`}
+                    />
+                )}
+            </DashboardPageLayout>
         </ProtectedRoute>
     );
 }
