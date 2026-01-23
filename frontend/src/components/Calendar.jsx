@@ -169,7 +169,7 @@ export default function Calendar({ events = [], onEventClick, onDateClick }) {
                             <div
                                 key={index}
                                 onClick={() => onDateClick && onDateClick(day.date)}
-                                className={`min-h-[80px] p-1 border border-border rounded-lg 
+                                className={`min-h-[120px] p-1 border border-border rounded-lg 
                                           hover:bg-muted/50 cursor-pointer transition-colors
                                           ${!day.isCurrentMonth ? 'opacity-40' : ''}
                                           ${isTodayDate ? 'bg-primary/10 border-primary' : ''}`}
@@ -182,27 +182,41 @@ export default function Calendar({ events = [], onEventClick, onDateClick }) {
                                 </div>
 
                                 {/* Eventos del día */}
-                                <div className="space-y-0.5">
-                                    {dayEvents.slice(0, 3).map((event) => (
-                                        <div
-                                            key={event.id}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                onEventClick && onEventClick(event);
-                                            }}
-                                            className={`text-xs px-1.5 py-0.5 rounded text-white truncate
-                                                      hover:opacity-80 transition-opacity ${getStatusColor(event.status)}`}
-                                            title={`${event.worker?.first_name || 'Sin asignar'} - ${event.property?.address || 'Sin propiedad'}`}
-                                        >
-                                            {new Date(event.scheduled_date).toLocaleTimeString('es-ES', {
-                                                hour: '2-digit',
-                                                minute: '2-digit'
-                                            })} - {event.worker?.first_name || 'Sin asignar'}
-                                        </div>
-                                    ))}
-                                    {dayEvents.length > 3 && (
+                                <div className="space-y-1">
+                                    {dayEvents.slice(0, 2).map((event) => {
+                                        const ownerName = event.property?.owner
+                                            ? `${event.property.owner.first_name} ${event.property.owner.last_name}`
+                                            : 'Sin propietario';
+                                        const address = event.property?.address || 'Sin dirección';
+                                        const neighborhood = event.property?.neighborhood?.name || 'Sin barrio';
+                                        const time = new Date(event.scheduled_date).toLocaleTimeString('es-ES', {
+                                            hour: '2-digit',
+                                            minute: '2-digit'
+                                        });
+
+                                        return (
+                                            <div
+                                                key={event.id}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    onEventClick && onEventClick(event);
+                                                }}
+                                                className={`text-xs px-1.5 py-1 rounded text-white
+                                                          hover:opacity-80 transition-opacity ${getStatusColor(event.status)}`}
+                                                title={`${time} - ${ownerName} - ${address} - ${neighborhood}`}
+                                            >
+                                                <div className="text-left leading-tight space-y-0.5">
+                                                    <div className="font-semibold">{time}</div>
+                                                    <div className="truncate">{ownerName}</div>
+                                                    <div className="truncate">{address}</div>
+                                                    <div className="truncate">{neighborhood}</div>
+                                                </div>
+                                            </div>
+                                        );
+                                    })}
+                                    {dayEvents.length > 2 && (
                                         <div className="text-xs text-gray-500 dark:text-gray-400 px-1.5">
-                                            +{dayEvents.length - 3} más
+                                            +{dayEvents.length - 2} más
                                         </div>
                                     )}
                                 </div>

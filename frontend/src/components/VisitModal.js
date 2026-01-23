@@ -10,12 +10,10 @@ export default function VisitModal({
     onSave,
     title,
     initialData = null,
-    properties = [],
-    workers = []
+    properties = []
 }) {
     const [formData, setFormData] = useState({
         property_id: "",
-        worker_id: "",
         scheduled_date: "",
         status: "PLANNED"
     });
@@ -42,7 +40,6 @@ export default function VisitModal({
             setFormData({
                 id: initialData.id,
                 property_id: initialData.property_id?.toString() || "",
-                worker_id: initialData.worker_id?.toString() || "",
                 scheduled_date: localDateTimeValue,
                 status: initialData.status || "PLANNED"
             });
@@ -58,7 +55,6 @@ export default function VisitModal({
 
             setFormData({
                 property_id: "",
-                worker_id: "",
                 scheduled_date: todayDateTime,
                 status: "PLANNED"
             });
@@ -83,10 +79,6 @@ export default function VisitModal({
 
         if (!formData.property_id) {
             newErrors.property_id = "La propiedad es requerida";
-        }
-
-        if (!formData.worker_id) {
-            newErrors.worker_id = "El trabajador es requerido";
         }
 
         if (!formData.scheduled_date) {
@@ -117,7 +109,6 @@ export default function VisitModal({
             const dataToSend = {
                 ...formData,
                 property_id: parseInt(formData.property_id),
-                worker_id: parseInt(formData.worker_id),
                 scheduled_date: scheduledDate.toISOString()
             };
 
@@ -187,30 +178,6 @@ export default function VisitModal({
                             </select>
                             {errors.property_id && (
                                 <p className="mt-1 text-sm text-red-600">{errors.property_id}</p>
-                            )}
-                        </div>
-
-                        {/* Trabajador */}
-                        <div>
-                            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-1">
-                                Trabajador *
-                            </label>
-                            <select
-                                name="worker_id"
-                                value={formData.worker_id}
-                                onChange={handleChange}
-                                className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 dark:bg-gray-700 dark:border-gray-600 dark:text-white ${errors.worker_id ? "border-red-500" : "border-gray-300"
-                                    }`}
-                            >
-                                <option value="">Seleccionar trabajador</option>
-                                {workers.map(worker => (
-                                    <option key={worker.id} value={worker.id}>
-                                        {worker.first_name} {worker.last_name} - {worker.email}
-                                    </option>
-                                ))}
-                            </select>
-                            {errors.worker_id && (
-                                <p className="mt-1 text-sm text-red-600">{errors.worker_id}</p>
                             )}
                         </div>
 

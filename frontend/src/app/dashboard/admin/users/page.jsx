@@ -149,6 +149,7 @@ export default function UsuariosPage() {
             toast.success("Contraseña restablecida exitosamente");
             setIsResetPasswordModalOpen(false);
             setResetPasswordUser(null);
+            await fetchUsers(); // Recargar lista para actualizar must_change_password
         } catch (error) {
             const backendMessage =
                 error?.response?.data?.detail ||

@@ -297,6 +297,17 @@ export default function TareasPage() {
             }
         },
         {
+            key: "worker.first_name",
+            label: "Trabajador",
+            sortable: false,
+            render: (value, item) => {
+                if (item.worker) {
+                    return `${item.worker.first_name} ${item.worker.last_name}`;
+                }
+                return "Sin asignar";
+            }
+        },
+        {
             key: "visit.scheduled_date",
             label: "Fecha Visita",
             sortable: false,
@@ -351,72 +362,79 @@ export default function TareasPage() {
 
     // Contenido expandido
     const renderExpandedContent = (task) => (
-        <div className="p-4 bg-gray-50 dark:bg-gray-900/50">
+        <div className="bg-muted/50 border-t border-border p-4">
             <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-                {/* Información principal - 2 columnas */}
-                <div className="lg:col-span-2 grid grid-cols-1 md:grid-cols-2 gap-3">
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">ID</p>
-                        <p className="font-medium dark:text-gray-100">{task.id}</p>
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Descripción</p>
-                        <p className="font-medium dark:text-gray-100">{task.description || "Sin descripción"}</p>
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Propiedad</p>
-                        <p className="font-medium dark:text-gray-100">{task.visit?.property?.address || "Sin asignar"}</p>
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Fecha Visita</p>
-                        <p className="font-medium dark:text-gray-100">
-                            {task.visit ? new Date(task.visit.scheduled_date).toLocaleDateString() : "-"}
-                        </p>
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Tipo</p>
-                        <span className={`inline-block px-2 py-1 rounded-full text-xs ${task.is_extra
-                            ? "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
-                            : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
-                            }`}>
-                            {task.is_extra ? "Tarea Extra" : "Tarea Programada"}
-                        </span>
-                    </div>
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Estado</p>
-                        <span className={`inline-block px-2 py-1 rounded-full text-xs ${getStatusColor(task.status)}`}>
-                            {getStatusLabel(task.status)}
-                        </span>
-                    </div>
-                    {/* Solo mostrar costo si es ADMIN */}
-                    {isAdmin && (
+                {/* Información principal - usa 2 columnas si hay foto, 3 si no */}
+                <div className={task.photo_url ? "lg:col-span-2" : "lg:col-span-3"}>
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                         <div>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">Costo</p>
-                            <p className="font-medium text-lg dark:text-gray-100">{formatCost(task.cost)}</p>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">ID</p>
+                            <p className="text-sm text-foreground font-medium mt-1">{task.id}</p>
                         </div>
-                    )}
-                    <div>
-                        <p className="text-sm text-gray-500 dark:text-gray-400">Fecha Creación</p>
-                        <p className="font-medium dark:text-gray-100">{new Date(task.created_at).toLocaleDateString()}</p>
-                    </div>
-                    {task.photo_url && (
                         <div>
-                            <p className="text-sm text-gray-500 dark:text-gray-400">Imagen</p>
-                            <button
-                                onClick={() => setPreviewImage({ url: task.photo_url, title: task.description })}
-                                className="mt-1 px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors flex items-center gap-1 text-sm"
-                            >
-                                <Icons.Eye className="h-4 w-4" />
-                                Ver Foto
-                            </button>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Descripción</p>
+                            <p className="text-sm text-foreground font-medium mt-1">{task.description || "Sin descripción"}</p>
                         </div>
-                    )}
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Trabajador</p>
+                            <p className="text-sm text-foreground font-medium mt-1">
+                                {task.worker ? `${task.worker.first_name} ${task.worker.last_name}` : "Sin asignar"}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Propiedad</p>
+                            <p className="text-sm text-foreground font-medium mt-1">{task.visit?.property?.address || "Sin asignar"}</p>
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Fecha Visita</p>
+                            <p className="text-sm text-foreground font-medium mt-1">
+                                {task.visit ? new Date(task.visit.scheduled_date).toLocaleDateString() : "-"}
+                            </p>
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Tipo</p>
+                            <span className={`inline-block px-2 py-1 rounded-full text-xs ${task.is_extra
+                                ? "bg-purple-100 text-purple-800 dark:bg-purple-900 dark:text-purple-200"
+                                : "bg-blue-100 text-blue-800 dark:bg-blue-900 dark:text-blue-200"
+                                }`}>
+                                {task.is_extra ? "Tarea Extra" : "Tarea Programada"}
+                            </span>
+                        </div>
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Estado</p>
+                            <span className={`inline-block px-2 py-1 rounded-full text-xs ${getStatusColor(task.status)}`}>
+                                {getStatusLabel(task.status)}
+                            </span>
+                        </div>
+                        {isAdmin && (
+                            <div>
+                                <p className="text-xs font-medium text-muted-foreground uppercase">Costo</p>
+                                <p className="text-sm text-foreground font-medium mt-1 text-lg">{formatCost(task.cost)}</p>
+                            </div>
+                        )}
+                        <div>
+                            <p className="text-xs font-medium text-muted-foreground uppercase">Fecha Creación</p>
+                            <p className="text-sm text-foreground font-medium mt-1">{new Date(task.created_at).toLocaleDateString()}</p>
+                        </div>
+                        {task.photo_url && (
+                            <div>
+                                <p className="text-xs font-medium text-muted-foreground uppercase">Imagen</p>
+                                <button
+                                    onClick={() => setPreviewImage({ url: task.photo_url, title: task.description })}
+                                    className="mt-1 px-3 py-1 bg-blue-50 dark:bg-blue-900/20 text-blue-600 dark:text-blue-400 rounded hover:bg-blue-100 dark:hover:bg-blue-900/30 transition-colors flex items-center gap-1 text-sm"
+                                >
+                                    <Icons.Eye className="h-4 w-4" />
+                                    Ver Foto
+                                </button>
+                            </div>
+                        )}
+                    </div>
                 </div>
 
                 {/* Fotos de la Tarea - Columna derecha */}
                 {task.photo_url && (
                     <div className="lg:col-span-1">
-                        <p className="text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">Fotos de la Tarea</p>
+                        <p className="text-xs font-medium text-muted-foreground uppercase mb-2">Fotos de la Tarea</p>
                         <div className="flex flex-col gap-3">
                             <div
                                 className="relative group cursor-pointer"

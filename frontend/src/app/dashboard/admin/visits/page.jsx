@@ -16,20 +16,18 @@ import { toast } from "react-toastify";
 export default function VisitasPage() {
     const [visits, setVisits] = useState([]);
     const [properties, setProperties] = useState([]);
-    const [workers, setWorkers] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
     const [error, setError] = useState(null);
     const [searchTerm, setSearchTerm] = useState("");
     const [debouncedSearchTerm, setDebouncedSearchTerm] = useState("");
     const [statusFilter, setStatusFilter] = useState(null);
-    const [workerFilter, setWorkerFilter] = useState(null);
     const [viewMode, setViewMode] = useState("table"); // table | calendar
     const [isCreateDialogOpen, setIsCreateDialogOpen] = useState(false);
     const [isEditDialogOpen, setIsEditDialogOpen] = useState(false);
     const [editingItem, setEditingItem] = useState(null);
     const [dataLoaded, setDataLoaded] = useState(false);
 
-    // Cargar datos iniciales (properties y workers) - SOLO UNA VEZ
+    // Cargar datos iniciales (properties) - SOLO UNA VEZ
     useEffect(() => {
         let isMounted = true;
 
@@ -37,17 +35,13 @@ export default function VisitasPage() {
             if (dataLoaded) return; // Evitar duplicados
 
             try {
-                logger.debug('📦 Cargando properties y workers...');
-                const [propertiesData, workersData] = await Promise.all([
-                    propertiesService.getAllProperties(),
-                    usersService.getAllUsers({ role: "WORKER", active: true })
-                ]);
+                logger.debug('📦 Cargando properties...');
+                const propertiesData = await propertiesService.getAllProperties();
 
                 if (isMounted) {
                     setProperties(propertiesData);
-                    setWorkers(workersData);
                     setDataLoaded(true);
-                    logger.debug('✅ Properties y workers cargados');
+                    logger.debug('✅ Properties cargados');
                 }
             } catch (error) {
                 console.error("Error al cargar datos iniciales:", error);
@@ -76,8 +70,8 @@ export default function VisitasPage() {
                 const searchLower = debouncedSearchTerm.toLowerCase();
                 filtered = filtered.filter(visit =>
                     visit.property?.address?.toLowerCase().includes(searchLower) ||
-                    visit.worker?.first_name?.toLowerCase().includes(searchLower) ||
-                    visit.worker?.last_name?.toLowerCase().includes(searchLower)
+                    visit.property?.owner?.first_name?.toLowerCase().includes(searchLower) ||
+                    visit.property?.owner?.last_name?.toLowerCase().includes(searchLower)
                 );
             }
 
@@ -85,9 +79,7 @@ export default function VisitasPage() {
                 filtered = filtered.filter(visit => visit.status === statusFilter);
             }
 
-            if (workerFilter) {
-                filtered = filtered.filter(visit => visit.worker_id === parseInt(workerFilter));
-            }
+
 
             setVisits(filtered);
         } catch (error) {
@@ -98,7 +90,7 @@ export default function VisitasPage() {
         } finally {
             setIsLoading(false);
         }
-    }, [debouncedSearchTerm, statusFilter, workerFilter]);
+    }, [debouncedSearchTerm, statusFilter]);
 
     // Debounce
     useEffect(() => {
@@ -215,12 +207,12 @@ export default function VisitasPage() {
             }
         },
         {
-            key: "worker.first_name",
-            label: "Trabajador",
+            key: "property.owner",
+            label: "Propietario",
             sortable: false,
             render: (value, item) => {
-                if (item.worker) {
-                    return `${item.worker.first_name} ${item.worker.last_name}`;
+                if (item.property?.owner) {
+                    return `${item.property.owner.first_name} ${item.property.owner.last_name}`;
                 }
                 return "Sin asignar";
             }
@@ -251,41 +243,57 @@ export default function VisitasPage() {
 
     // Contenido expandido
     const renderExpandedContent = (visit) => (
-        <div className="p-4 bg-gray-50 dark:bg-gray-900/50 space-y-3">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div className="bg-muted/50 border-t border-border p-4">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">ID</p>
-                    <p className="font-medium dark:text-gray-100">{visit.id}</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">ID</p>
+                    <p className="text-sm text-foreground font-medium mt-1">{visit.id}</p>
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Propiedad</p>
-                    <p className="font-medium dark:text-gray-100">{visit.property?.address || "Sin asignar"}</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Propiedad</p>
+                    <p className="text-sm text-foreground font-medium mt-1">{visit.property?.address || "Sin asignar"}</p>
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Lote/Manzana</p>
-                    <p className="font-medium dark:text-gray-100">
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Lote/Manzana</p>
+                    <p className="text-sm text-foreground font-medium mt-1">
                         {visit.property ? `Lote ${visit.property.lot_number}, Manzana ${visit.property.block_number}` : "-"}
                     </p>
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Trabajador</p>
-                    <p className="font-medium dark:text-gray-100">
-                        {visit.worker ? `${visit.worker.first_name} ${visit.worker.last_name}` : "Sin asignar"}
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Propietario</p>
+                    <p className="text-sm text-foreground font-medium mt-1">
+                        {visit.property?.owner ? `${visit.property.owner.first_name} ${visit.property.owner.last_name}` : "Sin asignar"}
                     </p>
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Email Trabajador</p>
-                    <p className="font-medium dark:text-gray-100">{visit.worker?.email || "-"}</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Email Propietario</p>
+                    <p className="text-sm text-foreground font-medium mt-1">{visit.property?.owner?.email || "-"}</p>
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Fecha Creación</p>
-                    <p className="font-medium dark:text-gray-100">{new Date(visit.created_at).toLocaleDateString()}</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Barrio</p>
+                    <p className="text-sm text-foreground font-medium mt-1">{visit.property?.neighborhood?.name || "-"}</p>
                 </div>
                 <div>
-                    <p className="text-sm text-gray-500 dark:text-gray-400">Estado</p>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Fecha Programada</p>
+                    <p className="text-sm text-foreground font-medium mt-1">
+                        {new Date(visit.scheduled_date).toLocaleString('es-ES', {
+                            year: 'numeric',
+                            month: 'short',
+                            day: 'numeric',
+                            hour: '2-digit',
+                            minute: '2-digit'
+                        })}
+                    </p>
+                </div>
+                <div>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Estado</p>
                     <span className={`inline-block px-2 py-1 rounded-full text-xs ${getStatusColor(visit.status)}`}>
                         {getStatusLabel(visit.status)}
                     </span>
+                </div>
+                <div>
+                    <p className="text-xs font-medium text-muted-foreground uppercase">Fecha Creación</p>
+                    <p className="text-sm text-foreground font-medium mt-1">{new Date(visit.created_at).toLocaleDateString()}</p>
                 </div>
             </div>
         </div>
@@ -326,19 +334,6 @@ export default function VisitasPage() {
             ]
         },
         {
-            type: "select",
-            label: "Trabajador",
-            value: workerFilter || "",
-            onChange: (value) => setWorkerFilter(value === "" ? null : value),
-            options: [
-                { label: "Todos los trabajadores", value: "" },
-                ...workers.map(worker => ({
-                    label: `${worker.first_name} ${worker.last_name}`,
-                    value: worker.id.toString()
-                }))
-            ]
-        },
-        {
             type: "button-group",
             label: "Vista",
             value: viewMode,
@@ -355,7 +350,7 @@ export default function VisitasPage() {
             title="Visitas"
             searchValue={searchTerm}
             onSearchChange={setSearchTerm}
-            searchPlaceholder="Buscar por propiedad o trabajador..."
+            searchPlaceholder="Buscar por propiedad o propietario..."
             searchLabel="Buscar"
             actionLabel="Nueva Visita"
             onActionClick={() => setIsCreateDialogOpen(true)}
@@ -391,7 +386,6 @@ export default function VisitasPage() {
                     onSave={handleCreateVisit}
                     title="Nueva Visita"
                     properties={properties}
-                    workers={workers}
                 />
             )}
 
@@ -404,7 +398,6 @@ export default function VisitasPage() {
                     title="Editar Visita"
                     initialData={editingItem}
                     properties={properties}
-                    workers={workers}
                 />
             )}
         </DashboardPageLayout>

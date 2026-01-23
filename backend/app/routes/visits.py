@@ -74,7 +74,8 @@ async def get_visit(
     Requires: permission to READ in module VISITS.
     """
     visit = db.query(Visit).options(
-        joinedload(Visit.property),
+        joinedload(Visit.property).joinedload(Property.owner),
+        joinedload(Visit.property).joinedload(Property.neighborhood),
         joinedload(Visit.tasks)
     ).filter(Visit.id == visit_id).first()
     
@@ -114,7 +115,8 @@ async def list_visits(
     Requires: permission to READ in module VISITS.
     """
     query = db.query(Visit).join(Property).options(
-        joinedload(Visit.property),
+        joinedload(Visit.property).joinedload(Property.owner),
+        joinedload(Visit.property).joinedload(Property.neighborhood),
         joinedload(Visit.tasks)
     )
     
@@ -141,7 +143,8 @@ async def update_visit(
     - WORKER can only update status of their assigned visits
     """
     visit = db.query(Visit).options(
-        joinedload(Visit.property),
+        joinedload(Visit.property).joinedload(Property.owner),
+        joinedload(Visit.property).joinedload(Property.neighborhood),
         joinedload(Visit.tasks)
     ).filter(Visit.id == visit_id).first()
     if not visit:

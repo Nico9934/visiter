@@ -92,6 +92,8 @@ export default function ExpandableTable({
         }
         if (value === null || value === undefined) return ""
         if (typeof value === "object") return JSON.stringify(value)
+        // No convertir booleanos a string para que las funciones render puedan usarlos correctamente
+        if (typeof value === "boolean") return value
         return String(value)
     }
 

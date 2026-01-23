@@ -121,6 +121,7 @@ class PropertyInfo(BaseModel):
     address: str
     lot_number: str
     block_number: str
+    owner: Optional["UserInfo"] = None
     neighborhood: Optional["NeighborhoodInfo"] = None
     
     model_config = ConfigDict(from_attributes=True)
