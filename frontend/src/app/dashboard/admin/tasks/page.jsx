@@ -69,6 +69,11 @@ export default function TareasPage() {
             // Filtrar
             let filtered = data;
 
+            // Si es WORKER, solo ver sus tareas asignadas
+            if (user?.role === 'WORKER') {
+                filtered = filtered.filter(task => task.worker_id === user.id);
+            }
+
             if (debouncedSearchTerm) {
                 const searchLower = debouncedSearchTerm.toLowerCase();
                 filtered = filtered.filter(task =>
@@ -96,7 +101,7 @@ export default function TareasPage() {
         } finally {
             setIsLoading(false);
         }
-    }, [debouncedSearchTerm, statusFilter, typeFilter]);
+    }, [debouncedSearchTerm, statusFilter, typeFilter, user]);
 
     // Debounce
     useEffect(() => {

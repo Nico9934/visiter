@@ -84,7 +84,7 @@ async def create_task(
             detail=f"User {task_data.worker_id} is not a worker"
         )
     
-    # Workers son globales, pueden trabajar en cualquier barrio
+    # Workers no tienen barrio asignado, trabajan según tareas asignadas
     # No verificar neighborhood_id del worker
     
     # Create the task
@@ -153,7 +153,7 @@ async def create_extra_task(
             detail=f"User {task_data.worker_id} is not a worker"
         )
     
-    # Workers son globales, pueden trabajar en cualquier barrio
+    # Workers no tienen barrio asignado
     # No verificar neighborhood_id del worker
     
     # Create the extra task with PENDING status
@@ -284,7 +284,7 @@ async def update_task(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid worker ID"
             )
-        # Workers son globales, pueden trabajar en cualquier barrio
+        # Workers no tienen barrio asignado
         task.worker_id = task_update.worker_id
     if task_update.status is not None:
         task.status = task_update.status

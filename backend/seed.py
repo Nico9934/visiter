@@ -70,14 +70,14 @@ def seed_db():
             must_change_password=False
         )
 
-        # Trabajadores Globales (sin barrio asignado)
+        # Trabajadores sin barrio asignado (solo tienen tareas asignadas)
         worker_elias = User(
             email="elias.mantenimiento@gmail.com",
             first_name="Elías",
             last_name="Rodríguez",
             hashed_password=get_password_hash("worker123"),
             role=UserRole.WORKER,
-            neighborhood_id=None,  # Globales: trabajan en cualquier barrio
+            neighborhood_id=None,  # Workers no tienen barrio, solo tareas
             must_change_password=True
         )
         worker_marcos = User(
@@ -86,7 +86,7 @@ def seed_db():
             last_name="Villalba",
             hashed_password=get_password_hash("worker123"),
             role=UserRole.WORKER,
-            neighborhood_id=None,  # Globales: trabajan en cualquier barrio
+            neighborhood_id=None,  # Workers no tienen barrio, solo tareas
             must_change_password=True
         )
 
@@ -138,7 +138,7 @@ def seed_db():
                     neighborhood_id=neighborhood.id
                 ))
             
-            # WORKER - Read/Update visits and tasks
+            # WORKER - Read/Update visits and tasks, Read properties
             for mod in [PermissionModule.VISITS, PermissionModule.TASKS]:
                 db.add(Permission(
                     role=UserRole.WORKER,
@@ -149,6 +149,16 @@ def seed_db():
                     can_delete=False,
                     neighborhood_id=neighborhood.id
                 ))
+            # WORKER - Read-only PROPERTIES (para ver contexto de visitas)
+            db.add(Permission(
+                role=UserRole.WORKER,
+                module=PermissionModule.PROPERTIES,
+                can_read=True,
+                can_create=False,
+                can_update=False,
+                can_delete=False,
+                neighborhood_id=neighborhood.id
+            ))
             
             # CLIENT - Read visits/tasks, can create extra tasks
             for mod in [PermissionModule.VISITS, PermissionModule.TASKS]:

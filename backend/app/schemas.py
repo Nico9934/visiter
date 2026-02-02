@@ -130,7 +130,7 @@ class PropertyInfo(BaseModel):
 class UserResponse(UserBase):
     """Schema for user response."""
     id: int
-    neighborhood_id: Optional[int] = None  # Workers pueden ser globales (sin barrio)
+    neighborhood_id: Optional[int] = None  # Workers no tienen barrio, solo tareas asignadas
     neighborhood: Optional[NeighborhoodInfo] = None
     active: bool
     must_change_password: bool
@@ -219,6 +219,7 @@ class VisitResponse(VisitBase):
     created_at: datetime
     updated_at: datetime
     property: Optional["PropertyInfo"] = None
+    tasks: Optional[List["TaskInfo"]] = None
 
     model_config = ConfigDict(from_attributes=True)
 
@@ -245,6 +246,18 @@ class VisitDetailResponse(VisitResponse):
 class TaskBase(BaseModel):
     """Base schema for Task."""
     description: str = Field(..., min_length=1, max_length=500, description="Task description")
+
+
+class TaskInfo(BaseModel):
+    """Minimal task info for nested responses (sin visit para evitar referencias circulares)."""
+    id: int
+    description: str
+    worker_id: Optional[int] = None
+    is_extra: bool
+    status: TaskStatus
+    worker: Optional["UserInfo"] = None
+    
+    model_config = ConfigDict(from_attributes=True)
 
 
 class TaskCreate(TaskBase):
@@ -304,3 +317,12 @@ class TokenData(BaseModel):
     email: Optional[str] = None
     role: Optional[UserRole] = None
     neighborhood_id: Optional[int] = None
+
+
+# Resolver referencias forward para evitar errores de Pydantic
+UserResponse.model_rebuild()
+PropertyResponse.model_rebuild()
+VisitResponse.model_rebuild()
+VisitInfo.model_rebuild()
+TaskResponse.model_rebuild()
+TaskInfo.model_rebuild()

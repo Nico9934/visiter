@@ -444,7 +444,7 @@ function UserModal({ isOpen, onClose, onSave, title, initialData = null, neighbo
         first_name: initialData?.first_name || "",
         last_name: initialData?.last_name || "",
         role: initialData?.role || "CLIENT",
-        neighborhood_id: initialData?.neighborhood_id || "",
+        neighborhood_id: initialData?.neighborhood_id || null,
         active: initialData?.active ?? true,
         must_change_password: initialData?.must_change_password ?? true,
     });
@@ -475,8 +475,9 @@ function UserModal({ isOpen, onClose, onSave, title, initialData = null, neighbo
             newErrors.last_name = "El apellido es requerido";
         }
 
-        if (!formData.neighborhood_id) {
-            newErrors.neighborhood_id = "El barrio es requerido";
+        // Barrio requerido solo para ADMIN y CLIENT (WORKER no tiene barrio, solo tareas)
+        if ((formData.role === "ADMIN" || formData.role === "CLIENT") && !formData.neighborhood_id) {
+            newErrors.neighborhood_id = "El barrio es requerido para este rol";
         }
 
         setErrors(newErrors);
@@ -607,17 +608,19 @@ function UserModal({ isOpen, onClose, onSave, title, initialData = null, neighbo
 
                     <div>
                         <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                            Barrio *
+                            Barrio {(formData.role === "ADMIN" || formData.role === "CLIENT") && "*"}
                         </label>
                         <select
                             value={formData.neighborhood_id}
-                            onChange={(e) => setFormData({ ...formData, neighborhood_id: parseInt(e.target.value) })}
+                            onChange={(e) => setFormData({ ...formData, neighborhood_id: e.target.value ? parseInt(e.target.value) : null })}
                             className={`w-full px-3 py-2 border rounded-lg focus:outline-none focus:ring-2 dark:bg-gray-700 dark:text-white ${errors.neighborhood_id
                                 ? "border-red-500 focus:ring-red-500"
                                 : "border-gray-300 dark:border-gray-600 focus:ring-blue-500"
                                 }`}
                         >
-                            <option value="">Seleccionar barrio</option>
+                            <option value="">
+                                {formData.role === "WORKER" ? "Sin barrio (solo tareas asignadas)" : "Seleccionar barrio"}
+                            </option>
                             {neighborhoods.map(neighborhood => (
                                 <option key={neighborhood.id} value={neighborhood.id}>
                                     {neighborhood.name}
@@ -626,6 +629,11 @@ function UserModal({ isOpen, onClose, onSave, title, initialData = null, neighbo
                         </select>
                         {errors.neighborhood_id && (
                             <p className="mt-1 text-sm text-red-600 dark:text-red-400">{errors.neighborhood_id}</p>
+                        )}
+                        {formData.role === "WORKER" && (
+                            <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">
+                                Los trabajadores no tienen barrio asignado. Solo se les asignan tareas específicas.
+                            </p>
                         )}
                     </div>
 

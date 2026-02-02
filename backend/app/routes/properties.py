@@ -28,7 +28,7 @@ async def get_properties(
     Get all properties based on user role.
     
     - ADMIN: See all properties from all neighborhoods
-    - WORKER: See all properties (read-only, for visit context)
+    - WORKER: See all properties (read-only, para contexto de visitas/tareas)
     - CLIENT: Only see their own properties
     """
     has_permission(current_user, PermissionModule.PROPERTIES, "read", db)

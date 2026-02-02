@@ -31,7 +31,7 @@ const navigation = [
         label: 'Propiedades',
         href: '/dashboard/admin/properties',
         icon: Icons.Building,
-        roles: ['ADMIN', 'WORKER', 'CLIENT'],
+        roles: ['ADMIN', 'CLIENT'],
     },
     {
         label: 'Visitas',
@@ -130,7 +130,7 @@ function Sidebar({ variant, workerMode = false }) {
                         ? "fixed top-0 bottom-0 left-0 z-40 min-h-screen overflow-hidden"
                         : cn(
                             "sticky top-0 h-screen transition-all duration-300 ease-in-out",
-                            isPinned ? "w-64" : "w-12"
+                            isPinned ? "w-64" : "w-16"
                         )
                 )}
                 initial={false}
@@ -194,8 +194,8 @@ function Sidebar({ variant, workerMode = false }) {
                                         key={item.label}
                                         href={item.href}
                                         className={cn(
-                                            "flex items-center rounded-lg px-3 py-2 text-sm font-medium transition-colors",
-                                            !isPinned && !isMobile ? "justify-center" : "justify-start gap-3",
+                                            "flex items-center rounded-lg text-sm font-medium transition-colors",
+                                            !isPinned && !isMobile ? "justify-center p-2.5" : "justify-start gap-3 px-3 py-2",
                                             isActive
                                                 ? "bg-primary text-white"
                                                 : "text-foreground hover:bg-muted"
@@ -217,7 +217,7 @@ function Sidebar({ variant, workerMode = false }) {
                         {/* Theme Toggle */}
                         <div className={cn(
                             "flex items-center gap-3",
-                            !isPinned && !isMobile && "justify-center"
+                            !isPinned && !isMobile && "justify-center p-2"
                         )}>
                             <ThemeToggle />
                             {(isPinned || isMobile) && (
@@ -228,7 +228,10 @@ function Sidebar({ variant, workerMode = false }) {
                         </div>
 
                         {/* Usuario */}
-                        <div className="flex items-center gap-3 px-3 py-2 rounded-lg bg-muted">
+                        <div className={cn(
+                            "flex items-center gap-3 rounded-lg bg-muted",
+                            !isPinned && !isMobile ? "justify-center p-2.5" : "px-3 py-2"
+                        )}>
                             <Icons.User className="h-4 w-4 text-muted-foreground flex-shrink-0" />
                             {(isPinned || isMobile) && (
                                 <div className="min-w-0 flex-1">
@@ -249,8 +252,8 @@ function Sidebar({ variant, workerMode = false }) {
                         <button
                             onClick={handleLogout}
                             className={cn(
-                                "w-full flex items-center gap-3 px-3 py-2 text-sm font-medium text-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors",
-                                !isPinned && !isMobile && "justify-center"
+                                "w-full flex items-center gap-3 text-sm font-medium text-foreground hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 rounded-lg transition-colors",
+                                !isPinned && !isMobile ? "justify-center p-2.5" : "px-3 py-2"
                             )}
                         >
                             <Icons.LogOut className="h-4 w-4 flex-shrink-0" />

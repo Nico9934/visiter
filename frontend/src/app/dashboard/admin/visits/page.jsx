@@ -12,8 +12,10 @@ import propertiesService from "@/services/propertiesService";
 import usersService from "@/services/usersService";
 import logger from "@/utils/logger";
 import { toast } from "react-toastify";
+import useAuth from "@/hooks/useAuth";
 
 export default function VisitasPage() {
+    const { user } = useAuth();
     const [visits, setVisits] = useState([]);
     const [properties, setProperties] = useState([]);
     const [isLoading, setIsLoading] = useState(false);
@@ -34,6 +36,12 @@ export default function VisitasPage() {
         const loadData = async () => {
             if (dataLoaded) return; // Evitar duplicados
 
+            // Solo cargar propiedades si NO es WORKER (ellos no las necesitan)
+            if (user?.role === 'WORKER') {
+                setDataLoaded(true);
+                return;
+            }
+
             try {
                 logger.debug('📦 Cargando properties...');
                 const propertiesData = await propertiesService.getAllProperties();
@@ -53,7 +61,7 @@ export default function VisitasPage() {
         return () => {
             isMounted = false;
         };
-    }, []); // Sin dependencias - se ejecuta SOLO al montar
+    }, [user]); // Sin dependencias - se ejecuta SOLO al montar
 
     // Fetch visitas
     const fetchVisits = useCallback(async () => {
@@ -65,6 +73,13 @@ export default function VisitasPage() {
 
             // Filtrar
             let filtered = data;
+
+            // Si es WORKER, solo ver visitas que tienen tareas asignadas a él
+            if (user?.role === 'WORKER') {
+                filtered = filtered.filter(visit =>
+                    visit.tasks && visit.tasks.some(task => task.worker_id === user.id)
+                );
+            }
 
             if (debouncedSearchTerm) {
                 const searchLower = debouncedSearchTerm.toLowerCase();
@@ -90,7 +105,7 @@ export default function VisitasPage() {
         } finally {
             setIsLoading(false);
         }
-    }, [debouncedSearchTerm, statusFilter]);
+    }, [debouncedSearchTerm, statusFilter, user]);
 
     // Debounce
     useEffect(() => {
@@ -352,8 +367,8 @@ export default function VisitasPage() {
             onSearchChange={setSearchTerm}
             searchPlaceholder="Buscar por propiedad o propietario..."
             searchLabel="Buscar"
-            actionLabel="Nueva Visita"
-            onActionClick={() => setIsCreateDialogOpen(true)}
+            actionLabel={user?.role !== 'WORKER' ? "Nueva Visita" : undefined}
+            onActionClick={user?.role !== 'WORKER' ? () => setIsCreateDialogOpen(true) : undefined}
             filters={<FilterBar filters={filters} />}
             error={error ? "Error al cargar Visitas" : null}
             errorIcon={<Icons.Calendar className="h-12 w-12 text-red-500 mx-auto mb-4" />}

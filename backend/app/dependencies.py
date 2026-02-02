@@ -188,7 +188,6 @@ def verify_same_neighborhood(user: User, resource_neighborhood_id: int) -> bool:
 def has_permission(user: User, module: PermissionModule, action: str, db: Session) -> bool:
     """
     Check if user has permission for a specific module and action.
-    Simpler version that can be called directly in route handlers.
     
     Args:
         user: Current authenticated user
@@ -205,6 +204,26 @@ def has_permission(user: User, module: PermissionModule, action: str, db: Sessio
     # ADMIN always has full access
     if user.role == UserRole.ADMIN:
         return True
+    
+    # WORKER - No tienen barrio asignado, solo tareas
+    # Pueden leer PROPERTIES, VISITS, TASKS y actualizar VISITS/TASKS
+    if user.role == UserRole.WORKER:
+        if module in [PermissionModule.PROPERTIES, PermissionModule.VISITS, PermissionModule.TASKS]:
+            if action == "read":
+                return True
+            elif action == "update" and module in [PermissionModule.VISITS, PermissionModule.TASKS]:
+                return True
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"Workers can only read properties/visits/tasks and update visits/tasks"
+        )
+    
+    # CLIENT y otros roles - Verificar permisos por barrio
+    if user.neighborhood_id is None:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail=f"{user.role.value} users must be assigned to a neighborhood"
+        )
     
     # Query the permission for this user's role and module in their neighborhood
     permission = db.query(Permission).filter(

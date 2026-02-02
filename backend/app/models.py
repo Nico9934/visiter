@@ -109,7 +109,8 @@ class User(Base):
     first_name = Column(String(100), nullable=False)
     last_name = Column(String(100), nullable=False)
     role = Column(SQLEnum(UserRole), nullable=False, index=True)
-    # Workers pueden ser globales (nullable=True), Admins/Clients deben tener barrio
+    # Workers no tienen barrio (nullable=True), solo tareas asignadas
+    # Admins y Clients deben tener barrio
     neighborhood_id = Column(Integer, ForeignKey("neighborhoods.id", ondelete="CASCADE"), nullable=True, index=True)
     active = Column(Boolean, nullable=False, default=True, index=True)
     must_change_password = Column(Boolean, nullable=False, default=True)
